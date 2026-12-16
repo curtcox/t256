@@ -108,7 +108,7 @@ Migrated from [256t.org/browser-support](https://github.com/curtcox/256t.org/tre
   Added native Swift/AppKit T256HelperApp.swift, Info.plist.in, entitlements.plist, build_macos_app.sh (ad-hoc and Developer ID codesign/DMG/notarytool), and macOS unit test test_native_macos_swift_app_builds_signs_and_passes_smoke_test (13/13 DesktopTests pass).
 - [x] Build per-user Inno Setup Windows installer script, builder and signing hook ahead of signing ^os-windows-installer-build after:os-standalone-packages needs:python,shell,tests,docs #os-helper #windows who:claude done:2026-12-16
   Added per-user Inno Setup 6 template windows/t256-helper.iss.in (PrivilegesRequired=lowest, foreign-handler detection, direct Python forwarding, ownership-aware uninstall, Authenticode SignTool hook), build_windows_installer.py, windows/README.md, and unit test test_windows_inno_setup_staging_is_per_user_and_ownership_aware (14/14 DesktopTests pass).
-- [ ] Add checksum-pinned python-build-standalone runtime embedder and tagged release workflow ^os-embedded-runtimes after:os-standalone-packages needs:python,shell,tests,docs #os-helper #packaging
+- [/] Add checksum-pinned python-build-standalone runtime embedder and tagged release workflow ^os-embedded-runtimes after:os-standalone-packages needs:python,shell,tests,docs #os-helper #packaging who:claude
 
 ## 4. Browser coverage and release gates
 
