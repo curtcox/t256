@@ -23,8 +23,9 @@ Migrated from [256t.org/browser-support](https://github.com/curtcox/256t.org/tre
   Defaults to the public HTTPS resolver for public/inline content and retains the helper route for private/local content.
 - [x] Add opt-in dynamic link watching on the active document with stop and teardown ^ext-watch-links done:2026-10-14 #extension
   Bounded batched scans, burst collapsing, reinjection replacement and zero provider requests; tested with 700 added links in Chromium.
-- [/] Extend optional continued adaptation to dynamic page resources ^ext-watch-resources after:ext-watch-links needs:js,tests #extension who:claude
+- [x] Extend optional continued adaptation to dynamic page resources ^ext-watch-resources after:ext-watch-links needs:js,tests #extension who:claude done:2026-12-16
   Preserve page edits during retrieval, release resources on teardown, avoid repeated media loads and verify bytes before use.
+  Added watch-resources.js and shared t256CreateResourceAdapter in content.js with popup start/stop controls, i18n keys (en/zh_CN/pt_BR), AbortController teardown, in-flight page-edit preservation, deduplicated media.load(), unit and Chromium extension-smoke tests; 22/22 Node and 52/52 Python tests pass.
 - [ ] Add optional per-site adaptation persistence with explicit site permissions and disable control ^ext-site-persistence after:ext-watch-resources needs:js,tests #extension
   Opt-in only; current link watching remains confined to the active document until granted.
 - [ ] Define and implement frame and open-shadow-root coverage plus failure reporting ^ext-frames-shadow after:ext-watch-links needs:js,tests #extension

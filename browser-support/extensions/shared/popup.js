@@ -55,15 +55,27 @@ async function watchTab() {
 async function refreshWatch() {
   try {
     const tab = await watchTab();
-    const results = await api.scripting.executeScript({ target: { tabId: tab.id }, func: () => globalThis.t256LinkWatch?.summary() ?? { watching: false } });
-    const result = results[0]?.result;
-    document.querySelector('#stop-links').disabled = !result?.watching;
-    if (result?.watching) {
-      document.querySelector('#viewer').value = result.viewer;
+    const results = await api.scripting.executeScript({ target: { tabId: tab.id }, func: () => ({
+      links: globalThis.t256LinkWatch?.summary() ?? { watching: false },
+      resources: globalThis.t256ResourceWatch?.summary() ?? { watching: false },
+    }) });
+    const state = results[0]?.result;
+    const links = state?.links;
+    const resources = state?.resources;
+    document.querySelector('#stop-links').disabled = !links?.watching;
+    document.querySelector('#stop-resources').disabled = !resources?.watching;
+    if (links?.watching) {
+      document.querySelector('#viewer').value = links.viewer;
       const t = await helperMessages;
-      status.textContent = msg('watchingSummary', `Adapting new links on this page. Adapted ${result.adapted} links.`, result.adapted) + (result.error ? `\n${t.message(result.error)}` : '');
+      status.textContent = msg('watchingSummary', `Adapting new links on this page. Adapted ${links.adapted} links.`, links.adapted) + (links.error ? `\n${t.message(links.error)}` : '');
+    } else if (resources?.watching) {
+      const t = await helperMessages;
+      status.textContent = msg('watchingResourcesSummary', `Adapting new resources on this page. Adapted ${resources.adapted} resource references.`, resources.adapted) + (resources.error ? `\n${t.message(resources.error)}` : '');
     }
-  } catch { document.querySelector('#stop-links').disabled = true; }
+  } catch {
+    document.querySelector('#stop-links').disabled = true;
+    document.querySelector('#stop-resources').disabled = true;
+  }
 }
 document.querySelector('#watch-links').addEventListener('click', () => action(async () => {
   const tab = await watchTab();
@@ -81,19 +93,36 @@ document.querySelector('#stop-links').addEventListener('click', () => action(asy
   return msg('watchStopped', 'Stopped adapting new links. Existing adapted links stay in place.');
 }, false));
 document.querySelector('#adapt').addEventListener('click', () => action(async () => {
-  const [tab] = await api.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.url || !/^https?:/.test(tab.url)) throw new Error('Use this on an HTTP(S) page');
-  const origin = new URL(tab.url).origin;
-  let base = document.querySelector('#base').value.trim();
-  if (!base) base = (await message({ action: 'connection', origin })).base;
-  const url = new URL(base);
-  if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || !/^\/s\/[A-Za-z0-9_-]+$/.test(url.pathname)) throw new Error('Invalid helper connection URL');
+  const tab = await watchTab();
+  const base = await connectionBase(tab);
   await api.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
   const results = await api.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256AdaptPage(value), args: [base] });
   const result = results[0]?.result;
   if (result?.error) throw new Error(`${msg('adaptedResources', `Adapted ${result.adapted} resource references.`, result.adapted)}\n${result.error}`);
   return msg('adaptedResources', `Adapted ${result?.adapted ?? 0} resource references.`, result?.adapted ?? 0);
 }));
+async function connectionBase(tab) {
+  const origin = new URL(tab.url).origin;
+  let base = document.querySelector('#base').value.trim();
+  if (!base) base = (await message({ action: 'connection', origin })).base;
+  const url = new URL(base);
+  if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || !/^\/s\/[A-Za-z0-9_-]+$/.test(url.pathname)) throw new Error('Invalid helper connection URL');
+  return base;
+}
+document.querySelector('#watch-resources').addEventListener('click', () => action(async () => {
+  const tab = await watchTab();
+  const base = await connectionBase(tab);
+  await api.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js', 'watch-resources.js'] });
+  await api.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256WatchResources(value), args: [base] });
+  document.querySelector('#stop-resources').disabled = false;
+  return msg('watchResourcesStarted', 'Adapting new and changed resources on this page.');
+}));
+document.querySelector('#stop-resources').addEventListener('click', () => action(async () => {
+  const tab = await watchTab();
+  await api.scripting.executeScript({ target: { tabId: tab.id }, func: () => globalThis.t256StopResources?.() ?? false });
+  document.querySelector('#stop-resources').disabled = true;
+  return msg('watchResourcesStopped', 'Stopped adapting new resources. Existing adapted resources stay in place.');
+}, false));
 if (!api.runtime.getManifest().permissions.includes('nativeMessaging')) {
   document.querySelector('#settings').disabled = true;
   status.textContent = msg('safariHint', 'Use the browser viewer for public/inline content, or copy a website connection URL for local/private content. Native launch requires containing app integration in Safari.');

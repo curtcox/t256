@@ -105,6 +105,27 @@
       }
     }
   },
+  "watchResources": {
+    "message": "Continuar adaptando recursos nesta página"
+  },
+  "stopResources": {
+    "message": "Parar de adaptar novos recursos"
+  },
+  "watchingResourcesSummary": {
+    "message": "Adaptando novos recursos nesta página. $COUNT$ referências a recursos adaptadas.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "watchResourcesStarted": {
+    "message": "Adaptando recursos novos e alterados nesta página."
+  },
+  "watchResourcesStopped": {
+    "message": "A adaptação de novos recursos foi interrompida. Os recursos já adaptados permanecem."
+  },
   "safariHint": {
     "message": "Use o visualizador do navegador para conteúdo público/embutido ou copie uma URL de conexão de site para conteúdo local/privado. No Safari, a inicialização nativa exige integração com o app contêiner."
   },

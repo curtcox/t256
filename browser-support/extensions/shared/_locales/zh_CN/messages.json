@@ -105,6 +105,27 @@
       }
     }
   },
+  "watchResources": {
+    "message": "持续适配本页的资源"
+  },
+  "stopResources": {
+    "message": "停止适配新资源"
+  },
+  "watchingResourcesSummary": {
+    "message": "正在适配本页的新资源。已适配 $COUNT$ 个资源引用。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "watchResourcesStarted": {
+    "message": "正在适配本页新增和更改的资源。"
+  },
+  "watchResourcesStopped": {
+    "message": "已停止适配新资源。已适配的资源保持不变。"
+  },
   "safariHint": {
     "message": "公共/内联内容请使用浏览器查看器；本地/私有内容请复制网站连接 URL。在 Safari 中，原生启动需要与容器应用集成。"
   },

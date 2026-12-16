@@ -105,6 +105,27 @@
       }
     }
   },
+  "watchResources": {
+    "message": "Keep adapting resources on this page"
+  },
+  "stopResources": {
+    "message": "Stop adapting new resources"
+  },
+  "watchingResourcesSummary": {
+    "message": "Adapting new resources on this page. Adapted $COUNT$ resource references.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "watchResourcesStarted": {
+    "message": "Adapting new and changed resources on this page."
+  },
+  "watchResourcesStopped": {
+    "message": "Stopped adapting new resources. Existing adapted resources stay in place."
+  },
   "safariHint": {
     "message": "Use the browser viewer for public/inline content, or copy a website connection URL for local/private content. Native launch requires containing app integration in Safari."
   },

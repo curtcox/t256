@@ -17,16 +17,22 @@ globalThis.t256AdaptLinks = destination => {
   }
   return failures.size ? { adapted, error: [...failures].join('\n') } : { adapted };
 };
-globalThis.t256AdaptPage = async base => {
+globalThis.t256ValidateConnection = base => {
   const connection = new URL(base);
-  if (connection.protocol !== 'http:' || connection.hostname !== '127.0.0.1' || connection.username || connection.password || connection.search || connection.hash || !/^\/s\/[A-Za-z0-9_-]+$/.test(connection.pathname)) throw new Error('Invalid helper connection URL');
-  base = connection.href;
-  const failures = new Set();
+  if (connection.protocol !== 'http:' || connection.hostname !== '127.0.0.1' || connection.username || connection.password || connection.search || connection.hash || !/^\/s\/[A-Za-z0-9_-]+$/.test(connection.pathname)) {
+    throw new Error('Invalid helper connection URL');
+  }
+  return connection.href;
+};
+globalThis.t256ResourceSelector = 'img[src],img[srcset],source[src],source[srcset],audio[src],video[src],video[poster],track[src],a[href],link[rel="stylesheet"][href]';
+globalThis.t256CreateResourceAdapter = (rawBase, { signal } = {}) => {
+  const base = globalThis.t256ValidateConnection(rawBase);
   const requests = new Map();
-  const media = new Set();
-  let adapted = 0;
   const retrieve = async value => {
-    const response = await fetch(`${base}/resolve?uri=${encodeURIComponent(value)}`, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20000) });
+    signal?.throwIfAborted();
+    const timeout = AbortSignal.timeout(20000);
+    const combined = signal && typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, timeout]) : (signal ?? timeout);
+    const response = await fetch(`${base}/resolve?uri=${encodeURIComponent(value)}`, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: combined });
     if (!response.ok) {
       const details = await response.json().catch(() => ({}));
       const summary = typeof details?.error === 'string' ? details.error : `Provider access or retrieval failed (HTTP ${response.status})`;
@@ -39,11 +45,18 @@ globalThis.t256AdaptPage = async base => {
     return result;
   };
   const resolve = value => {
-    if (!requests.has(value)) requests.set(value, retrieve(value));
+    if (!requests.has(value)) {
+      const work = retrieve(value).catch(error => {
+        // Evict failed/aborted lookups so retries or newly enabled providers can succeed later.
+        if (requests.get(value) === work) requests.delete(value);
+        throw error;
+      });
+      requests.set(value, work);
+    }
     return requests.get(value);
   };
   const resource = async value => `${base}/resource/${(await resolve(value)).uri.slice(5)}`;
-  const rewriteSrcset = async value => {
+  const rewriteSrcset = async (value, onError) => {
     let output = '', position = 0;
     const whitespace = ' \t\n\r\f';
     // HTML candidate boundaries allow commas inside URLs; only rewrite complete
@@ -57,7 +70,7 @@ globalThis.t256AdaptPage = async base => {
       while (end > start && value[end - 1] === ',') end--;
       const candidate = value.slice(start, end);
       try { output += /^t256:/i.test(candidate) ? await resource(candidate) : candidate; }
-      catch (error) { failures.add(error.message); output += candidate; }
+      catch (error) { onError(error); output += candidate; }
       output += value.slice(end, position);
       if (end !== position) continue;
       start = position; let depth = 0;
@@ -71,16 +84,23 @@ globalThis.t256AdaptPage = async base => {
     }
     return output;
   };
-  for (const element of document.querySelectorAll('img[src],img[srcset],source[src],source[srcset],audio[src],video[src],video[poster],track[src],a[href],link[rel="stylesheet"][href]')) {
-    const attributes = { A: ['href'], LINK: ['href'], VIDEO: ['src', 'poster'], IMG: ['src', 'srcset'], SOURCE: ['src', 'srcset'] }[element.tagName] ?? ['src'];
+  const adaptElement = async (element, { media = new Set(), onError = () => {} } = {}) => {
+    if (!element?.isConnected || element.nodeType !== 1) return 0;
+    if (element.tagName === 'LINK' && element.rel !== 'stylesheet') return 0;
+    const attributes = { A: ['href'], LINK: ['href'], VIDEO: ['src', 'poster'], IMG: ['src', 'srcset'], SOURCE: ['src', 'srcset'], AUDIO: ['src'], TRACK: ['src'] }[element.tagName];
+    if (!attributes) return 0;
+    let adapted = 0;
     for (const attribute of attributes) {
+      if (signal?.aborted || !element.isConnected) break;
       const original = element.getAttribute(attribute);
       if (original === null) continue;
       const value = original.trim();
       if (attribute !== 'srcset' && !/^t256:/i.test(value)) continue;
+      if (attribute === 'srcset' && !/t256:/i.test(original)) continue;
       try {
-        const replacement = attribute === 'srcset' ? await rewriteSrcset(original) : element.tagName === 'A' ? `${base}/view/${(await resolve(value)).uri.slice(5)}` : await resource(value);
-        if (replacement === original || element.getAttribute(attribute) !== original) continue;
+        const replacement = attribute === 'srcset' ? await rewriteSrcset(original, onError) : element.tagName === 'A' ? `${base}/view/${(await resolve(value)).uri.slice(5)}` : await resource(value);
+        // Preserve page edits made while retrieval was in flight and never mutate after teardown.
+        if (signal?.aborted || !element.isConnected || replacement === original || element.getAttribute(attribute) !== original) continue;
         if (element.tagName === 'A') element.rel = 'noopener noreferrer';
         else element.crossOrigin = 'anonymous';
         if (['SOURCE', 'TRACK'].includes(element.tagName)) {
@@ -90,9 +110,23 @@ globalThis.t256AdaptPage = async base => {
         if (attribute === 'src' && ['AUDIO', 'VIDEO', 'SOURCE'].includes(element.tagName)) {
           const parent = element.closest('audio,video'); if (parent) media.add(parent);
         }
-      } catch (error) { failures.add(error.message); }
+      } catch (error) {
+        if (!signal?.aborted) onError(error);
+      }
     }
+    return adapted;
+  };
+  return { adaptElement, clear: () => requests.clear() };
+};
+globalThis.t256AdaptPage = async base => {
+  const failures = new Set();
+  const media = new Set();
+  let adapted = 0;
+  const adapter = globalThis.t256CreateResourceAdapter(base);
+  for (const element of document.querySelectorAll(globalThis.t256ResourceSelector)) {
+    adapted += await adapter.adaptElement(element, { media, onError: error => failures.add(error.message) });
   }
   for (const element of media) element.load();
+  adapter.clear();
   return failures.size ? { adapted, error: [...failures].join('\n') } : { adapted };
 };

@@ -222,3 +222,53 @@ test('optional Chromium PWA manifest scopes web+tcontent handler and rejects inv
     assert.throws(() => validatePwaManifest(bad, 'https://example.org/project/resolve.html'));
   }
 });
+
+test('dynamic resource watcher rejects bad connections, hides bearer capability and aborts on stop', async () => {
+  const contentScript = await readFile(new URL('../extensions/shared/content.js', import.meta.url), 'utf8');
+  const watchScript = await readFile(new URL('../extensions/shared/watch-resources.js', import.meta.url), 'utf8');
+  let aborted = false;
+  let observed = false;
+  let disconnected = false;
+  const listeners = new Map();
+  const img = {
+    nodeType: 1, tagName: 'IMG', isConnected: true,
+    attrs: new Map([['src', 't256:AAAAAAAFaGVsbG8.png']]),
+    matches: () => true,
+    querySelectorAll: () => [],
+    getAttribute(k) { return this.attrs.get(k) ?? null; },
+    setAttribute(k, v) { this.attrs.set(k, v); },
+    closest: () => null,
+  };
+  const doc = { nodeType: 9, isConnected: true, querySelectorAll: () => [img] };
+  const context = vm.createContext({
+    URL, AbortController, AbortSignal, DOMException, setTimeout, clearTimeout,
+    document: doc,
+    window: {
+      addEventListener: (k, fn) => listeners.set(k, fn),
+      removeEventListener: (k, fn) => { if (listeners.get(k) === fn) listeners.delete(k); },
+    },
+    MutationObserver: class {
+      observe() { observed = true; }
+      disconnect() { disconnected = true; }
+    },
+    fetch: (_url, { signal }) => new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => { aborted = true; reject(signal.reason); }, { once: true });
+    }),
+  });
+  vm.runInContext(contentScript, context);
+  vm.runInContext(watchScript, context);
+  for (const invalid of ['https://remote.example/s/key', 'http://127.0.0.1:25600/s/key?x=1', 'http://user:pass@127.0.0.1:25600/s/key']) {
+    assert.throws(() => context.t256WatchResources(invalid));
+  }
+  const secretBase = 'http://127.0.0.1:25600/s/secret-capability-token';
+  const summary = context.t256WatchResources(secretBase);
+  assert.equal(summary.watching, true);
+  assert.equal(observed, true);
+  assert.equal(JSON.stringify(summary).includes('secret-capability-token'), false);
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(context.t256StopResources(), true);
+  assert.equal(disconnected, true);
+  assert.equal(aborted, true);
+  assert.equal(img.getAttribute('src'), 't256:AAAAAAAFaGVsbG8.png');
+  assert.equal(context.t256StopResources(), false);
+});

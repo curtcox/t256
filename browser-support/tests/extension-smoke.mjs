@@ -188,7 +188,71 @@ export async function extensionSmoke(chromium, root, state, runtime, fixture) {
     await page.locator('#popup-watched').evaluate(link => { link.href = 't256:AAAAAAABeA.txt'; });
     await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 20)));
     assert.equal(await page.locator('#popup-watched').getAttribute('href'), 't256:AAAAAAABeA.txt');
-    return { images: true, media: true, captions: true, navigation: true, standaloneLinks: true };
+
+    // Dynamic continued resource adaptation: adapts new images/media/CSS, preserves page edits, avoids repeated media loads, and stops cleanly on teardown.
+    await page.goto(origin + '/resources');
+    const watchResources = async mode => worker.evaluate(async ({ origin, base, mode }) => {
+      const tab = (await chrome.tabs.query({})).find(item => item.url === origin + '/resources');
+      if (mode === 'start') await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js', 'watch-resources.js'] });
+      return (await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: ({ mode, base }) => {
+        if (mode === 'start') return globalThis.t256WatchResources(base);
+        if (mode === 'stop') return globalThis.t256StopResources();
+        return globalThis.t256ResourceWatch?.summary() ?? { watching: false };
+      }, args: [{ mode, base }] }))[0].result;
+    }, { origin, base: grant.base, mode });
+    const startedRes = await watchResources('start');
+    assert.equal(startedRes.watching, true);
+    assert.equal(JSON.stringify(startedRes).includes(grant.base), false);
+    await page.evaluate(({ image, audio, stylesheet }) => {
+      window.__mediaLoads = 0;
+      const origLoad = HTMLMediaElement.prototype.load;
+      HTMLMediaElement.prototype.load = function (...args) { window.__mediaLoads++; return origLoad.apply(this, args); };
+      const container = document.createElement('div');
+      container.innerHTML = `<img id="dyn-img" src="${image}"><audio id="dyn-audio" preload="metadata"><source src="${audio}" type="audio/wav"></audio><link rel="stylesheet" href="${stylesheet}"><p id="css">CSS</p>`;
+      document.body.append(container);
+    }, fixture);
+    await page.waitForFunction(() => document.querySelector('#dyn-img')?.naturalWidth === 48);
+    await page.waitForFunction(() => document.querySelector('#dyn-audio')?.readyState >= 1);
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#css')).color === 'rgb(20, 80, 160)');
+    assert.equal(await page.evaluate(() => window.__mediaLoads), 1);
+    // Preserve page edits made while /resolve is in flight (use an uncached URI so /resolve fires).
+    await page.route('**/resolve?*', async route => {
+      const response = await route.fetch();
+      await page.locator('#dyn-edit').evaluate(el => { el.href = 'https://example.org/kept-page-edit'; });
+      await route.fulfill({ response });
+    });
+    await page.evaluate(({ root }) => {
+      const link = document.createElement('a'); link.id = 'dyn-edit'; link.href = root; link.textContent = 'Edit';
+      document.body.append(link);
+    }, fixture);
+    await page.waitForFunction(() => document.querySelector('#dyn-edit')?.getAttribute('href') === 'https://example.org/kept-page-edit');
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 25)));
+    assert.equal(await page.locator('#dyn-edit').getAttribute('href'), 'https://example.org/kept-page-edit');
+    await page.unroute('**/resolve?*');
+    // Unrelated DOM mutations must not reload already-adapted media.
+    await page.evaluate(() => { const p = document.createElement('p'); p.textContent = 'noop'; document.body.append(p); });
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 25)));
+    assert.equal(await page.evaluate(() => window.__mediaLoads), 1);
+    // Stopping prevents further adaptation and clears watcher state.
+    assert.equal(await watchResources('stop'), true);
+    assert.equal((await watchResources('state')).watching, false);
+    await page.evaluate(({ image }) => {
+      const img = document.createElement('img'); img.id = 'after-stop-img'; img.src = image; document.body.append(img);
+    }, fixture);
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 25)));
+    assert.equal(await page.locator('#after-stop-img').getAttribute('src'), fixture.image);
+    // Popup controls start and stop dynamic resource watching.
+    const resTab = await worker.evaluate(async origin => (await chrome.tabs.query({})).find(item => item.url === origin + '/resources'), origin);
+    await popup.evaluate(tab => { chrome.tabs.query = async () => [tab]; }, resTab);
+    await popup.locator('#base').fill(grant.base);
+    await popup.getByRole('button', { name: 'Keep adapting resources on this page' }).click();
+    await popup.locator('#status').filter({ hasText: 'Adapting new and changed resources' }).waitFor();
+    assert.equal(await popup.locator('#stop-resources').isEnabled(), true);
+    await page.waitForFunction(() => document.querySelector('#after-stop-img')?.naturalWidth === 48);
+    await popup.getByRole('button', { name: 'Stop adapting new resources' }).click();
+    await popup.locator('#status').filter({ hasText: 'Stopped adapting new resources' }).waitFor();
+    assert.equal(await popup.locator('#stop-resources').isDisabled(), true);
+    return { images: true, media: true, captions: true, navigation: true, standaloneLinks: true, dynamicResources: true };
   } finally {
     try {
       await context?.close();
