@@ -416,8 +416,22 @@ use complete identifiers or explicit import-map names.
 
 Normal page CSP still applies: permit the loader's source, `blob:` for classic
 scripts/images/workers, and the helper origin for module and stylesheet requests.
-A CSP nonce can be supplied to loader methods. Browser local-network permission
-and CORS checks are preserved. The helper's `/demo.html` is a runnable example.
+A CSP nonce can be supplied to loader methods or set on declarative
+`application/t256` and `application/t256-importmap` script elements. Browser
+local-network permission and CORS checks are preserved. The helper's `/demo.html`
+is a runnable example.
+
+#### Capability boundaries (scripts, modules, workers and SVG)
+
+| Capability | Current status | Supported route / boundary |
+|---|---|---|
+| Ordered classic scripts | Supported | Inert `<script type="application/t256" data-t256-src="…">` hydrated by `T256Client.hydrate()` or opt-in `t256HydrateScripts()`, verified as bytes before `blob:` execution (no `eval`). Passive extension adaptation leaves `<script>` tags untouched. |
+| Static ES module graphs | Supported | Explicit `client.imports(…)` or declarative `<script type="application/t256-importmap">` resolved before module scripts load; JavaScript source is never rewritten. |
+| Classic self-contained workers | Supported | `client.worker(uri)` verifies bytes and launches a classic `blob:` worker. |
+| Module workers (`{ type: 'module' }`) | Separate future work | Browsers do not inherit document import maps into workers, so module-worker dependency graphs cannot be mapped without rewriting JS source or native browser scheme support. |
+| Computed dynamic `import(expr)` | Separate future work | Unmapped runtime-computed `t256:` specifiers are not intercepted; callers must either pre-declare every target in an import map or resolve bytes via `client.bytes()` / `client.resolve()`. |
+| SVG-internal dependencies (`<use>`, `<image>`, `<feImage>`, external CSS inside `.svg`) | Separate future work | SVG documents are served as verified original bytes in an opaque sandboxed origin (`X-T256-Representation: original`); internal `t256:` references inside SVG markup are not rewritten by the gateway or extension. |
+| Transparent `fetch('t256:…')` / `XMLHttpRequest` | Separate future work | Extensions and protocol handlers do not register `t256:` as a browser network fetch scheme; pages should use `T256Client.bytes()` or `T256WebClient.read()`. |
 
 ### Gateway for existing pages
 
