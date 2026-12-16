@@ -283,5 +283,19 @@ class DesktopTests(unittest.TestCase):
                 result = subprocess.run([str(runner), "--state", str(extract_dir / "state"), "status"], capture_output=True, text=True, env=env, check=True)
                 self.assertEqual(json.loads(result.stdout)["installed"], False)
 
+    @unittest.skipUnless(sys.platform == "darwin", "Native macOS Swift app build requires macOS")
+    def test_native_macos_swift_app_builds_signs_and_passes_smoke_test(self):
+        import plistlib
+        script = Path(__file__).resolve().parents[1] / "build_macos_app.sh"
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory) / "macos out café"
+            result = subprocess.run(["sh", str(script), "--output", str(out), "--no-dmg"], capture_output=True, text=True, check=True)
+            self.assertIn("OK ", result.stdout)
+            info = out / "t256 Helper.app/Contents/Info.plist"
+            with info.open("rb") as stream:
+                props = plistlib.load(stream)
+            self.assertEqual(props["CFBundleIdentifier"], "org.t256.helper")
+            self.assertEqual(props["CFBundleURLTypes"][0]["CFBundleURLSchemes"], ["t256"])
+
 
 if __name__ == "__main__": unittest.main()
