@@ -462,3 +462,26 @@ test('t256HydrateScripts verifies bytes before use, resolves importmaps before m
     assert.deepEqual(revoked, ['blob:test/0']);
   } finally { await rm(destination, { recursive: true, force: true }); }
 });
+
+test('Safari extension omits omnibox always and keeps nativeMessaging opt-in for containing-app builds', async () => {
+  const defaultOut = await mkdtemp(path.join(tmpdir(), 't256-safari-default-'));
+  const nativeOut = await mkdtemp(path.join(tmpdir(), 't256-safari-native-'));
+  const script = fileURLToPath(new URL('../build_extensions.py', import.meta.url));
+  try {
+    execFileSync(process.env.T256_PYTHON ?? 'python3', [script, '--output', defaultOut]);
+    const defaultManifest = JSON.parse(await readFile(path.join(defaultOut, 'safari/manifest.json'), 'utf8'));
+    assert.equal(defaultManifest.omnibox, undefined);
+    assert.equal(defaultManifest.permissions.includes('nativeMessaging'), false);
+    execFileSync(process.env.T256_PYTHON ?? 'python3', [script, '--output', nativeOut, '--safari-native-app']);
+    const nativeManifest = JSON.parse(await readFile(path.join(nativeOut, 'safari/manifest.json'), 'utf8'));
+    assert.equal(nativeManifest.omnibox, undefined);
+    assert.equal(nativeManifest.permissions.includes('nativeMessaging'), true);
+    const swift = await readFile(new URL('../extensions/safari/SafariWebExtensionHandler.swift', import.meta.url), 'utf8');
+    assert.match(swift, /class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling/);
+    assert.match(swift, /components\.host == "127\.0\.0\.1"/);
+    assert.match(swift, /expired_connection/);
+  } finally {
+    await rm(defaultOut, { recursive: true, force: true });
+    await rm(nativeOut, { recursive: true, force: true });
+  }
+});

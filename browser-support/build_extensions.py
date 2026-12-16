@@ -9,7 +9,7 @@ import zipfile
 from build_loader import uri_bundle
 
 
-def build(destination, firefox_protocol_handler=False):
+def build(destination, firefox_protocol_handler=False, safari_native_app=False):
     source = Path(__file__).parent / "extensions/shared"
     firefox_extras = Path(__file__).parent / "extensions/firefox"
     for browser in ("chromium", "firefox", "safari"):
@@ -34,10 +34,11 @@ def build(destination, firefox_protocol_handler=False):
                     "uriTemplate": "handler.html#uri=%s",
                 }]
         if browser == "safari":
-            manifest["permissions"].remove("nativeMessaging")
+            if not safari_native_app:
+                # Manual connection URL mode by default; --safari-native-app retains
+                # nativeMessaging for Xcode containing-app builds with SafariWebExtensionHandler.swift.
+                manifest["permissions"].remove("nativeMessaging")
             manifest.pop("omnibox")
-            # Safari uses manual website capabilities; Python native hosts are
-            # not automatically part of its signed containing-app sandbox.
         (target / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
         with zipfile.ZipFile(Path(destination) / (browser + ".zip"), "w", zipfile.ZIP_DEFLATED) as archive:
             for path in sorted(target.rglob("*")):
@@ -48,5 +49,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, default=Path(__file__).parent / "dist/extensions")
     parser.add_argument("--firefox-protocol-handler", action="store_true", help="Include Firefox-only manifest protocol_handlers entry for web+tcontent:")
+    parser.add_argument("--safari-native-app", action="store_true", help="Keep nativeMessaging in Safari manifest for containing-app SafariWebExtensionHandler builds")
     args = parser.parse_args()
-    build(args.output, firefox_protocol_handler=args.firefox_protocol_handler)
+    build(args.output, firefox_protocol_handler=args.firefox_protocol_handler, safari_native_app=args.safari_native_app)

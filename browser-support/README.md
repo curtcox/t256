@@ -482,8 +482,13 @@ Packages are created under `browser-support/dist/extensions`:
   is omitted by default to avoid competing with website or OS registrations.
 - Safari: convert the `safari` directory with
   `xcrun safari-web-extension-converter`, then build/sign the containing app in
-  Xcode. This package uses copied website connection URLs, not Python native
-  messaging. The page loader/gateway also work without a Safari extension.
+  Xcode. By default this package uses copied website connection URLs without
+  requesting `nativeMessaging`. To build a containing app with native messaging
+  via [`SafariWebExtensionHandler.swift`](extensions/safari/SafariWebExtensionHandler.swift),
+  run `./browser-support/build_safari_app.sh` (see
+  [`extensions/safari/README.md`](extensions/safari/README.md)); the manual
+  connection URL option always remains available. The page loader/gateway also
+  work without a Safari extension.
 
 The extension uses `activeTab`; it does not automatically read every website.
 **Open in browser viewer** sends a validated URI to the selected viewer (the
