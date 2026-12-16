@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, quote, urlsplit
 import webbrowser
 
 from .i18n import LANGUAGES, negotiate, translate_html
+from .install import install as install_registration, registration_status, uninstall as uninstall_registration
 from .resolver import ResolutionError, save_json
 from .transform import css_urls, transform_page
 from .uri import media_type, parse_uri
@@ -180,6 +181,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(200, self.server.resolver.config) if self.admin() else self.json(403, {"error": "Management access required"})
         if parts.path == "/api/cache":
             return self.json(200, self.server.resolver.cache_stats()) if self.admin() else self.json(403, {"error": "Management access required"})
+        if parts.path == "/api/registration":
+            return self.json(200, registration_status(self.server.resolver)) if self.admin() else self.json(403, {"error": "Management access required"})
         if parts.path == "/api/index":
             if not self.admin():
                 return self.json(403, {"error": "Management access required"})
@@ -266,6 +269,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200, {"indexed": count})
             if self.path == "/api/cache/clear":
                 return self.json(200, {"removed": self.server.resolver.clear_cache(), **self.server.resolver.cache_stats()})
+            if self.path == "/api/registration/install":
+                install_registration(self.server.resolver, replace=bool(value.get("replace", False)))
+                return self.json(200, registration_status(self.server.resolver))
+            if self.path == "/api/registration/uninstall":
+                uninstall_registration(self.server.resolver)
+                return self.json(200, registration_status(self.server.resolver))
             if self.path == "/api/grant":
                 origin = value["origin"]
                 token = self.server.grant(origin)

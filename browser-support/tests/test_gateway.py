@@ -58,9 +58,11 @@ class GatewayTests(unittest.TestCase):
         self.resolver.configure(config)
         for path, body in [("/api/import-index", {"id": "documents", "mapping": {cid: "report.txt"}}),
                            ("/api/check", {"uri": "t256:" + cid}),
-                           ("/api/cache/clear", {}), ("/api/cache", None), ("/api/index?id=documents", None)]:
+                           ("/api/cache/clear", {}), ("/api/cache", None), ("/api/index?id=documents", None),
+                           ("/api/registration", None), ("/api/registration/install", {}), ("/api/registration/uninstall", {})]:
             with self.assertRaises(HTTPError) as failure: self.request(path, body=body)
             self.assertEqual(failure.exception.code, 403)
+        self.assertEqual(json.load(self.request("/api/registration", admin=True))["installed"], False)
         result = json.load(self.request("/api/import-index", admin=True, body={"id": "documents", "mapping": {cid: "report.txt"}}))
         self.assertEqual(result, {"indexed": 1})
         checked = json.load(self.request("/api/check", admin=True, body={"uri": "t256:" + cid + ".txt"}))

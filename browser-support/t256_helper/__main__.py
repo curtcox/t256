@@ -60,7 +60,9 @@ def main():
     install = commands.add_parser("install", help="Install per-user t256 scheme registration")
     install.add_argument("--browser", choices=["chrome", "edge", "brave", "opera", "firefox"])
     install.add_argument("--extension-id", help="Also register a browser native messaging host")
+    install.add_argument("--replace", action="store_true", help="Overwrite an existing per-user t256 registration")
     commands.add_parser("uninstall", help="Remove registrations created by this helper")
+    commands.add_parser("status", help="Show per-user OS registration status")
     args = parser.parse_args()
     try:
         resolver = Resolver(args.state)
@@ -120,9 +122,14 @@ def main():
             runtime = running_gateway(resolver)
             os.kill(runtime["pid"], signal.SIGTERM)
             print("Stopped the helper")
-        elif args.command in ("install", "uninstall"):
-            from .install import install, uninstall
-            install(resolver, args.browser, args.extension_id) if args.command == "install" else uninstall(resolver)
+        elif args.command in ("install", "uninstall", "status"):
+            from .install import install, registration_status, uninstall
+            if args.command == "install":
+                install(resolver, args.browser, args.extension_id, replace=args.replace)
+            elif args.command == "uninstall":
+                uninstall(resolver)
+            else:
+                print(json.dumps(registration_status(resolver), indent=2))
     except (OSError, ValueError, StopIteration, RuntimeError, subprocess.SubprocessError) as error:
         code = getattr(error, "code", None)
         prefix = f"t256 [{code}]: " if code else "t256: "

@@ -14,7 +14,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 from t256_helper.desktop import LaunchError, dispatch, native_host, open_uri, running_gateway, ENTRY
-from t256_helper.install import launcher_text, native_manifest, install, uninstall
+from t256_helper.install import launcher_text, native_manifest, install, registration_status, uninstall
 from t256_helper.resolver import ResolutionError, Resolver
 from t256_helper.uri import compute_cid
 
@@ -201,6 +201,87 @@ class DesktopTests(unittest.TestCase):
             response = json.loads(output.read(length))
             self.assertEqual(response["code"], "invalid_uri")
             self.assertIn("error", response)
+
+    def test_unicode_paths_moved_install_ownership_and_default_handler_change(self):
+        # Spaces and non-ASCII characters in POSIX and Windows launcher quoting.
+        posix_cmd = launcher_text("/opt/py 3/python3", "/Users/café 日本語/run.py", "/Users/café 日本語/state dir", "open")
+        self.assertIn("café 日本語", posix_cmd)
+        win_cmd = launcher_text("C:\\Program Files\\Python\\python.exe", "C:\\Users\\café 日本語\\run.py", "C:\\Users\\café 日本語\\state", "open", True)
+        self.assertIn("café 日本語", win_cmd)
+
+        # Simulate Linux install, moved-install detection, existing ownership refusal, and uninstall after default-handler change.
+        with tempfile.TemporaryDirectory() as directory:
+            fake_home = Path(directory) / "home café"
+            state = fake_home / "state 日本語"
+            resolver = Resolver(state)
+            cached = b"verified cached content" * 6
+            cid = compute_cid(cached)
+            resolver.store(cid, cached, resolver.config["cache_bytes"])
+
+            xdg_state = {"default": "previous-app.desktop", "set_calls": []}
+            def fake_xdg(command, *args, **kwargs):
+                if command[:3] == ["xdg-mime", "query", "default"]:
+                    return subprocess.CompletedProcess(command, 0, stdout=xdg_state["default"] + "\n", stderr="")
+                if command[:2] == ["xdg-mime", "default"]:
+                    xdg_state["default"] = command[2]
+                    xdg_state["set_calls"].append(command[2])
+                    return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+                raise AssertionError(f"Unexpected command: {command}")
+
+            desktop_file = fake_home / ".local/share/applications/org.t256.helper.desktop"
+            with patch("t256_helper.install.current_platform", return_value="linux"), \
+                 patch("t256_helper.install.Path.home", return_value=fake_home), \
+                 patch("t256_helper.install.subprocess.run", side_effect=fake_xdg):
+                # Existing handler owned by another install refuses unless replace=True.
+                desktop_file.parent.mkdir(parents=True, exist_ok=True)
+                desktop_file.write_text("[Desktop Entry]\nName=Other\n", encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    install(resolver)
+                # Explicit replace succeeds and records status.
+                install(resolver, replace=True)
+                status = registration_status(resolver)
+                self.assertTrue(status["installed"])
+                self.assertFalse(status["moved"])
+                self.assertEqual(xdg_state["default"], "org.t256.helper.desktop")
+                self.assertIn("café", desktop_file.read_text(encoding="utf-8"))
+                # Moving ENTRY is detected by registration_status and fixed by re-running install().
+                with patch("t256_helper.install.ENTRY", Path("/moved/location/run.py")):
+                    self.assertTrue(registration_status(resolver)["moved"])
+                install(resolver)
+                self.assertFalse(registration_status(resolver)["moved"])
+                # User changes default handler elsewhere before uninstalling: uninstall MUST NOT overwrite it.
+                xdg_state["default"] = "user-new-handler.desktop"
+                uninstall(resolver)
+                self.assertEqual(xdg_state["default"], "user-new-handler.desktop")
+                self.assertFalse(desktop_file.exists())
+                self.assertFalse(registration_status(resolver)["installed"])
+                # Settings and verified cache survive uninstall.
+                self.assertTrue((state / "config.json").exists())
+                self.assertEqual((state / "cache" / cid).read_bytes(), cached)
+
+    def test_standalone_packages_build_and_run_from_unicode_path(self):
+        import tarfile, zipfile
+        from build_packages import build as build_packages
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory) / "packages"
+            created = build_packages(out)
+            names = sorted(p.name for p in created)
+            self.assertEqual(names, ["t256-helper-linux.tar.gz", "t256-helper-macos.zip", "t256-helper-windows.zip"])
+            with zipfile.ZipFile(out / "t256-helper-windows.zip") as zf:
+                self.assertIn("t256-helper-windows/t256.cmd", zf.namelist())
+                self.assertIn("t256-helper-windows/install.cmd", zf.namelist())
+                self.assertIn("t256-helper-windows/uninstall.cmd", zf.namelist())
+            with tarfile.open(out / "t256-helper-linux.tar.gz", "r:gz") as tf:
+                self.assertIn("t256-helper-linux/t256", tf.getnames())
+            if sys.platform != "win32":
+                extract_dir = Path(directory) / "extract café 日本語"
+                with zipfile.ZipFile(out / "t256-helper-macos.zip") as zf:
+                    zf.extractall(extract_dir)
+                runner = extract_dir / "t256-helper-macos/t256"
+                runner.chmod(0o755)
+                env = dict(os.environ, T256_PYTHON=sys.executable)
+                result = subprocess.run([str(runner), "--state", str(extract_dir / "state"), "status"], capture_output=True, text=True, env=env, check=True)
+                self.assertEqual(json.loads(result.stdout)["installed"], False)
 
 
 if __name__ == "__main__": unittest.main()

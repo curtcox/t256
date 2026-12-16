@@ -47,6 +47,8 @@ jobs:
         run: python browser-support/build_extensions.py
       - name: Build desktop helper download
         run: python browser-support/build_distribution.py
+      - name: Build standalone platform helper bundles
+        run: python browser-support/build_packages.py
       - uses: actions/upload-artifact@v4
         if: matrix.os == 'ubuntu-latest'
         with:
@@ -56,7 +58,9 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         with:
           name: t256-desktop-helper
-          path: browser-support/dist/t256-desktop.zip
+          path: |
+            browser-support/dist/t256-desktop.zip
+            browser-support/dist/packages/*
 
   browsers:
     strategy:

@@ -547,8 +547,26 @@ identifiers show input guidance and do not launch the native host.
 
 ```sh
 python3 browser-support/run.py install
+python3 browser-support/run.py status
 python3 browser-support/run.py uninstall
 ```
+
+You can also install, update (after moving the helper or upgrading Python), and
+remove per-user OS registration directly from the helper settings page under
+**Desktop registration**. Pass `--replace` to `install` only when deliberately
+overwriting an existing per-user handler installed elsewhere.
+
+To build self-contained per-platform bundles (with optional embedded Python
+runtime via `--python-runtime DIR`), while keeping `t256-desktop.zip` usable:
+
+```sh
+python3 browser-support/build_packages.py
+```
+
+This creates `t256-helper-macos.zip`, `t256-helper-linux.tar.gz`, and
+`t256-helper-windows.zip` under `browser-support/dist/packages/`, each with
+platform `t256`, `install`, and `uninstall` launchers that automatically prefer
+a bundled `runtime/` Python executable when present.
 
 Registration uses an AppleScript `.app` on macOS, per-user URL protocol registry
 keys on Windows, and a desktop entry plus `xdg-mime` on Linux. It does not require

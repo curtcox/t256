@@ -170,12 +170,30 @@ document.querySelector('#limits').addEventListener('submit', event => {
     });
   });
 });
+async function refreshRegistration() {
+  const reg = await request('/api/registration');
+  const output = document.querySelector('#registration-status');
+  if (!reg.installed) output.textContent = t('OS handler is not installed for this settings directory.');
+  else if (reg.moved) output.textContent = t('OS handler is installed, but the helper or Python path changed. Select Install or update OS handler.');
+  else output.textContent = t('OS handler is installed for this helper.');
+  document.querySelector('#uninstall-registration').disabled = !reg.installed;
+}
 document.querySelector('#refresh-cache').addEventListener('click', () => action(refreshCache));
 document.querySelector('#clear-cache').addEventListener('click', () => action(async () => {
   const result = await request('/api/cache/clear', {}); await refreshCache();
   return t('Removed {count} cached objects. Providers and indexes were retained.', { count: result.removed });
 }));
+document.querySelector('#install-registration').addEventListener('click', () => action(async () => {
+  await request('/api/registration/install', {});
+  await refreshRegistration();
+  return t('Installed or updated per-user t256 OS handler.');
+}));
+document.querySelector('#uninstall-registration').addEventListener('click', () => action(async () => {
+  await request('/api/registration/uninstall', {});
+  await refreshRegistration();
+  return t('Removed per-user t256 OS handler. Settings and verified cache were retained.');
+}));
 action(async () => {
   if (!key) throw new Error(t('Open settings using the helper’s serve --open command or browser extension.'));
-  config = await request('/api/config'); render(); await refreshCache();
+  config = await request('/api/config'); render(); await refreshCache(); await refreshRegistration();
 });

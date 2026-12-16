@@ -44,14 +44,56 @@ def native_manifest(browser, extension_id, launcher):
     return {"name": HOST_NAME, "description": "t256 desktop resolver", "path": str(launcher), "type": "stdio", **access}
 
 
-def install(resolver, browser=None, extension_id=None):
+def current_platform():
+    return "win32" if sys.platform == "win32" else "darwin" if sys.platform == "darwin" else "linux"
+
+
+def registration_status(resolver):
+    receipt_path = resolver.directory / "registration.json"
+    platform = current_platform()
+    current_entry = str(Path(ENTRY).resolve())
+    current_python = str(Path(sys.executable).resolve())
+    if not receipt_path.exists():
+        return {
+            "installed": False,
+            "platform": platform,
+            "moved": False,
+            "entry": None,
+            "current_entry": current_entry,
+            "python": None,
+            "current_python": current_python,
+            "files_present": False,
+        }
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    recorded_entry = receipt.get("entry")
+    recorded_python = receipt.get("python")
+    files = receipt.get("files", [])
+    files_present = bool(files) and all(Path(item).exists() for item in files)
+    moved = bool(
+        (recorded_entry and recorded_entry != current_entry)
+        or (recorded_python and recorded_python != current_python)
+        or not files_present
+    )
+    return {
+        "installed": True,
+        "platform": receipt.get("platform", platform),
+        "moved": moved,
+        "entry": recorded_entry,
+        "current_entry": current_entry,
+        "python": recorded_python,
+        "current_python": current_python,
+        "files_present": files_present,
+    }
+
+
+def install(resolver, browser=None, extension_id=None, replace=False):
     if bool(browser) != bool(extension_id):
         raise ValueError("Supply both --browser and --extension-id to install native messaging")
     if browser:
         native_manifest(browser, extension_id, resolver.directory / "launchers/t256-native")
     destination = resolver.directory / "launchers"
     destination.mkdir(exist_ok=True)
-    platform = "win32" if sys.platform == "win32" else "darwin" if sys.platform == "darwin" else "linux"
+    platform = current_platform()
     suffix = ".cmd" if platform == "win32" else ""
     open_launcher = destination / ("t256-open" + suffix)
     native_launcher = destination / ("t256-native" + suffix)
@@ -60,15 +102,19 @@ def install(resolver, browser=None, extension_id=None):
             stream.write(launcher_text(sys.executable, ENTRY, resolver.directory, mode, platform == "win32"))
         if platform != "win32": path.chmod(0o700)
     receipt_path = resolver.directory / "registration.json"
-    receipt = json.loads(receipt_path.read_text()) if receipt_path.exists() else {"files": [], "registry": [], "platform": platform}
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8")) if receipt_path.exists() else {"files": [], "registry": [], "platform": platform}
+    receipt["entry"] = str(Path(ENTRY).resolve())
+    receipt["python"] = str(Path(sys.executable).resolve())
     if platform == "darwin":
         app = destination / "t256 Helper.app"
+        if app.exists() and str(app) not in receipt["files"] and not replace:
+            raise ValueError("An existing macOS t256 handler already exists; pass --replace to overwrite it")
         # AppleScript applications receive opaque URLs without interpreting their CID as a host.
         command = " ".join(shlex.quote(value) for value in [sys.executable, str(ENTRY), "--state", str(resolver.directory), "open"])
         escaped = command.replace("\\", "\\\\").replace('"', '\\"')
         source = 'on open location uri\n do shell script "' + escaped + ' " & quoted form of uri\nend open location\non run\n do shell script "' + escaped.rsplit(" open", 1)[0] + ' settings"\nend run\n'
         script = destination / "handler.applescript"
-        script.write_text(source)
+        script.write_text(source, encoding="utf-8")
         subprocess.run(["osacompile", "-o", str(app), str(script)], check=True, capture_output=True)
         info = app / "Contents/Info.plist"
         with info.open("rb") as stream: properties = plistlib.load(stream)
@@ -79,14 +125,17 @@ def install(resolver, browser=None, extension_id=None):
         receipt["files"].extend([str(app), str(script)])
     elif platform == "linux":
         desktop = Path.home() / ".local/share/applications/org.t256.helper.desktop"
+        if desktop.exists() and str(desktop) not in receipt["files"] and not replace:
+            raise ValueError("A per-user Linux t256 handler already exists; pass --replace to overwrite it")
         desktop.parent.mkdir(parents=True, exist_ok=True)
         # Desktop Exec quoting is not shell quoting; reject field-code injection.
         if any(char in str(open_launcher) for char in '%\r\n'):
             raise ValueError("Unsupported desktop launcher path")
         executable = str(open_launcher).replace("\\", "\\\\").replace('"', '\\"').replace("`", "\\`").replace("$", "\\$")
-        desktop.write_text('[Desktop Entry]\nType=Application\nName=t256 Helper\nNoDisplay=true\nExec="' + executable + '" %u\nMimeType=x-scheme-handler/t256;\n')
+        desktop.write_text('[Desktop Entry]\nType=Application\nName=t256 Helper\nNoDisplay=true\nExec="' + executable + '" %u\nMimeType=x-scheme-handler/t256;\n', encoding="utf-8")
         previous = subprocess.run(["xdg-mime", "query", "default", "x-scheme-handler/t256"], capture_output=True, text=True, check=True).stdout.strip()
-        receipt.setdefault("previous_linux_handler", previous)
+        if previous != desktop.name:
+            receipt.setdefault("previous_linux_handler", previous)
         subprocess.run(["xdg-mime", "default", desktop.name, "x-scheme-handler/t256"], check=True)
         receipt["files"].append(str(desktop))
     else:
@@ -94,17 +143,18 @@ def install(resolver, browser=None, extension_id=None):
         key = "Software\\Classes\\t256"
         try:
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key):
-                if key not in receipt["registry"]:
+                if key not in receipt["registry"] and not replace:
                     raise ValueError("A per-user t256 handler already exists; select its replacement explicitly in Windows settings")
         except FileNotFoundError:
             pass
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key) as handle:
             winreg.SetValueEx(handle, "", 0, winreg.REG_SZ, "URL:t256 content")
             winreg.SetValueEx(handle, "URL Protocol", 0, winreg.REG_SZ, "")
+        command = subprocess.list2cmdline([sys.executable, str(ENTRY), "--state", str(resolver.directory), "open"]) + ' "%1"'
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key + "\\shell\\open\\command") as handle:
             # Direct Python invocation avoids cmd.exe interpreting an untrusted URI.
-            command = subprocess.list2cmdline([sys.executable, str(ENTRY), "--state", str(resolver.directory), "open"]) + ' "%1"'
             winreg.SetValueEx(handle, "", 0, winreg.REG_SZ, command)
+        receipt["windows_command"] = command
         receipt["registry"].append(key)
     receipt["files"].extend([str(open_launcher), str(native_launcher)])
     save_json(receipt_path, receipt)
@@ -123,7 +173,7 @@ def install(resolver, browser=None, extension_id=None):
             if browser == "firefox":
                 root = Path.home() / ("Library/Application Support/Mozilla" if platform == "darwin" else ".mozilla")
             manifest_path = root / ("NativeMessagingHosts" if browser != "firefox" else "NativeMessagingHosts" if platform == "darwin" else "native-messaging-hosts") / (HOST_NAME + ".json")
-        if manifest_path.exists() and str(manifest_path) not in receipt["files"]:
+        if manifest_path.exists() and str(manifest_path) not in receipt["files"] and not replace:
             raise ValueError("A native messaging registration already exists at " + str(manifest_path))
         save_json(manifest_path, manifest)
         receipt["files"].append(str(manifest_path))
@@ -138,7 +188,7 @@ def uninstall(resolver):
     if not receipt_path.exists():
         print("No registrations were installed by this settings directory")
         return
-    receipt = json.loads(receipt_path.read_text())
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
     if receipt["platform"] == "win32":
         import winreg
         def delete(key):
@@ -149,7 +199,17 @@ def uninstall(resolver):
                 for child in children: delete(key + "\\" + child)
                 winreg.DeleteKey(winreg.HKEY_CURRENT_USER, key)
             except FileNotFoundError: pass
-        for key in receipt["registry"]: delete(key)
+        for key in receipt["registry"]:
+            if key == "Software\\Classes\\t256" and receipt.get("windows_command"):
+                try:
+                    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key + "\\shell\\open\\command") as handle:
+                        current_cmd = winreg.QueryValueEx(handle, "")[0]
+                    if current_cmd != receipt["windows_command"]:
+                        # Another handler took ownership after install; leave it intact.
+                        continue
+                except FileNotFoundError:
+                    continue
+            delete(key)
     elif receipt["platform"] == "linux" and receipt.get("previous_linux_handler"):
         current = subprocess.run(["xdg-mime", "query", "default", "x-scheme-handler/t256"], capture_output=True, text=True, check=True).stdout.strip()
         if current == "org.t256.helper.desktop":

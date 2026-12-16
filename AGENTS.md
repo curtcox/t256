@@ -16,6 +16,7 @@ Architecture, protocol constraints, browser coverage targets and acceptance crit
 | `python3 browser-support/build_loader.py` | Regenerate `browser-support/web/loader.js` from ESM sources |
 | `python3 browser-support/build_extensions.py` | Build Chromium, Firefox and Safari Web Extension bundles under `browser-support/dist/extensions/` |
 | `python3 browser-support/build_distribution.py` | Build source distribution `browser-support/dist/t256-desktop.zip` |
+| `python3 browser-support/build_packages.py` | Build per-platform standalone helper bundles under `browser-support/dist/packages/` |
 | `npm --prefix browser-support run test:browsers` | Playwright engine tests (after `npm --prefix browser-support ci` and Playwright browser install) |
 | `npx --yes github:curtcox/todo#v0.1.0 check --strict TASKS.md` | Validate `TASKS.md` (run by CI and Claude Code hooks) |
 

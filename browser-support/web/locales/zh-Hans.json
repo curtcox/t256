@@ -199,5 +199,15 @@
   "Blocked by page Content Security Policy": "被页面的内容安全策略（CSP）阻止",
   "Could not reach the local desktop helper; check that it is running, page CSP allows 127.0.0.1, and local-network access is permitted": "无法连接本地桌面助手；请检查助手是否正在运行、页面 CSP 是否允许 127.0.0.1 以及是否允许访问本地网络",
   "Per-site permissions are unavailable in this browser": "此浏览器不支持按网站授予权限",
-  "Site permission was not granted": "未授予网站权限"
+  "Site permission was not granted": "未授予网站权限",
+  "Desktop registration": "桌面注册",
+  "Register the per-user t256 URL scheme handler without administrator access. Removing registration retains your providers and verified cache.": "无需管理员权限即可注册当前用户的 t256 URL 协议处理程序。移除注册会保留您的提供方和已验证的缓存。",
+  "Checking desktop registration…": "正在检查桌面注册状态…",
+  "Install or update OS handler": "安装或更新系统处理程序",
+  "Remove OS handler": "移除系统处理程序",
+  "OS handler is not installed for this settings directory.": "此设置目录尚未安装系统处理程序。",
+  "OS handler is installed, but the helper or Python path changed. Select Install or update OS handler.": "系统处理程序已安装，但助手或 Python 路径已更改。请选择“安装或更新系统处理程序”。",
+  "OS handler is installed for this helper.": "已为此助手安装系统处理程序。",
+  "Installed or updated per-user t256 OS handler.": "已安装或更新当前用户的 t256 系统处理程序。",
+  "Removed per-user t256 OS handler. Settings and verified cache were retained.": "已移除当前用户的 t256 系统处理程序。设置和已验证的缓存均已保留。"
 }
