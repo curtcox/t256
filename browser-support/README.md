@@ -672,7 +672,8 @@ The dedicated workflow tests resolver/gateway/native framing on macOS, Windows,
 and Linux and browser resources on Chromium, Firefox, and WebKit. Tests use local
 providers, not live private repositories or credentials.
 
-Manual release checks: clicked and pasted URIs; browser launch prompts; private
+Manual release checks (see [VALIDATION.md](VALIDATION.md) for the step-by-step
+runbook and evidence ledger): clicked and pasted URIs; browser launch prompts; private
 windows; provider grants/revocation; disconnected shares; GitHub login/SSO and
 credential renewal; signed Safari extension; branded Brave/Opera; installation
 and removal on each OS. Native transparent `fetch('t256:…')`, arbitrary dynamic

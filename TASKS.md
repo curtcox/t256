@@ -119,7 +119,8 @@ Every target needs a recorded pass or a documented limitation in browser-support
 - [ ] Record release-gate evidence for Firefox on macOS, Windows and Linux ^gate-firefox after:ext-validate-firefox,web-validate-website,web-validate-firefox-manifest,os-fresh-profile-checks,os-macos-app,os-windows-installer,os-linux-desktop who:curt needs:manual-test,release #release
 - [ ] Record release-gate evidence for Brave and Opera on macOS, Windows and Linux ^gate-brave-opera after:ext-validate-chromium,web-validate-pwa,os-fresh-profile-checks,os-macos-app,os-windows-installer,os-linux-desktop who:curt needs:manual-test,release #release
 - [ ] Record release-gate evidence for Safari on macOS ^gate-safari after:ext-validate-safari,os-fresh-profile-checks,os-macos-app who:curt needs:manual-test,release #release
-- [/] Add structured manual validation runbook and evidence ledger for browser and OS release gates ^docs-validation-runbook needs:docs #release who:claude
+- [x] Add structured manual validation runbook and evidence ledger for browser and OS release gates ^docs-validation-runbook needs:docs #release who:claude done:2026-12-16
+  Added structured manual validation runbook and release-gate evidence ledger in browser-support/VALIDATION.md and linked it from README.md and browser-support/README.md.
 
 ## 5. Ecosystem principles and migration
 

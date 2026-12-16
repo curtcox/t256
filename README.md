@@ -9,6 +9,7 @@ migrated from [curtcox/256t.org/browser-support](https://github.com/curtcox/256t
 
 - [`browser-support/`](browser-support/) — Desktop helper (`t256_helper`), browser extensions (`extensions/shared` for Chromium, Firefox and Safari Web Extension conversion), cooperating page loader and web protocol handler (`web/`), packaging scripts (`build_*.py`) and test suite (`tests/`).
 - [`browser-support/README.md`](browser-support/README.md) — Setup guide, provider configuration, architecture, protocol constraints and acceptance criteria.
+- [`browser-support/VALIDATION.md`](browser-support/VALIDATION.md) — Manual installed-browser and OS release-gate validation runbook and evidence ledger.
 - [`resolve.html`](resolve.html) — Public/local HTTPS resolver and `web+tcontent:` protocol handler entry point.
 - [`implementations/ecmascript/`](implementations/ecmascript/) — Shared `cid.js` and `uri.mjs` RFC parser/verifier used by the web loader, resolver and extensions.
 - [`cids/`](cids/) — Representative content-addressed test fixtures verified by the Python and Node test suites.
