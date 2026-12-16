@@ -1,0 +1,116 @@
+# t256: work
+
+The work list for this repository, in [Tasklines](https://github.com/curtcox/todo/blob/v0.1.0/docs/formats/tasklines.md):
+the only record of what is done, in progress and left.
+[browser-support/README.md](browser-support/README.md) holds the architecture, protocol constraints,
+browser coverage targets and acceptance criteria. Agents: see "Work tracking" in [AGENTS.md](AGENTS.md).
+
+Migrated from [256t.org/browser-support](https://github.com/curtcox/256t.org/tree/main/browser-support) on 2026-12-16 as the standalone home for t256 browser and desktop support.
+
+- @curt Owner can:decide,review,release,secrets,ops,legal,manual-test
+- @claude Coding agent can:python,js,html,css,shell,tests,docs
+
+## 1. Extension links, viewer and keyword
+
+- [x] Build Chromium, Firefox and Safari Web Extension conversion source from shared code ^ext-build done:2026-10-14 #extension
+  Shared code in browser-support/extensions/shared; packaged by browser-support/build_extensions.py.
+- [x] Rewrite existing page links and resources (images, stylesheets, media) via helper gateway on explicit click ^ext-adapt-click done:2026-10-14 #extension
+  Exercised by the Chromium extension smoke test (browser-support/tests/extension-smoke.mjs).
+- [x] Add native-host context menus and validated `t256 <CID>[.suffix]` omnibox keyword input ^ext-keyword done:2026-10-14 #extension
+  Accepts bare CIDs and full URIs, preserves CID case and validates with the shared RFC parser before native launch.
+  Unit tests cover built Chromium and Firefox background scripts.
+- [x] Add configurable browser viewer destination and helper-free link adaptation ^ext-viewer-fallback done:2026-10-14 #extension
+  Defaults to the public HTTPS resolver for public/inline content and retains the helper route for private/local content.
+- [x] Add opt-in dynamic link watching on the active document with stop and teardown ^ext-watch-links done:2026-10-14 #extension
+  Bounded batched scans, burst collapsing, reinjection replacement and zero provider requests; tested with 700 added links in Chromium.
+- [ ] Extend optional continued adaptation to dynamic page resources ^ext-watch-resources after:ext-watch-links needs:js,tests #extension
+  Preserve page edits during retrieval, release resources on teardown, avoid repeated media loads and verify bytes before use.
+- [ ] Add optional per-site adaptation persistence with explicit site permissions and disable control ^ext-site-persistence after:ext-watch-resources needs:js,tests #extension
+  Opt-in only; current link watching remains confined to the active document until granted.
+- [ ] Define and implement frame and open-shadow-root coverage plus failure reporting ^ext-frames-shadow after:ext-watch-links needs:js,tests #extension
+  Report inaccessible frames, protected browser pages, restrictive CSP and local-network permission failures; keep link-only adaptation free of local provider grants.
+- [ ] Connect page-resource adaptation to the loader and gateway for ordered scripts and modules ^ext-loader-scripts after:ext-watch-resources needs:js,tests #extension
+  Scripts need ordered loading, explicit module dependency maps and CSP handling beyond link rewriting; verify execution order and bytes before use.
+- [ ] Document capability boundaries for module workers, computed dynamic imports and SVG-internal dependencies ^ext-advanced-resources after:ext-loader-scripts needs:docs #extension
+  Track these as separate future capability work rather than claiming transparent script or fetch('t256:…') support.
+- [ ] Design and implement Safari containing-app messaging alongside manual connection URL ^ext-safari-app after:ext-build needs:docs,shell #extension #safari
+  Retain the manual connection URL option; do not assume Python native-host registration or an omnibox API on Safari.
+- [ ] Validate Firefox extension installation, Mozilla signing and installed keyword behavior ^ext-validate-firefox after:ext-build,ext-keyword who:curt needs:manual-test,release #extension #firefox
+  Verify signed package, native messaging, omnibox keyword, private windows and revoked grants in installed Firefox.
+- [ ] Validate Chromium extension compatibility on installed Chrome, Edge, Brave and Opera ^ext-validate-chromium after:ext-build,ext-keyword who:curt needs:manual-test #extension
+  Verify permissions, unpacked/store installation, native-host discovery, keyword input and private windows in each branded browser.
+- [ ] Build, sign and validate Safari Web Extension in installed Safari on macOS ^ext-validate-safari after:ext-safari-app,os-macos-app who:curt needs:manual-test,release #extension #safari
+  Convert browser-support/dist/extensions/safari with xcrun safari-web-extension-converter, build/sign in Xcode and verify in Safari.
+
+## 2. Web handler and compatibility alias
+
+- [x] Document HTML custom-handler restriction on `web+t256:` and adopt `web+tcontent:` alias ^web-alias-spec done:2026-10-14 #web-handler
+  Canonical RFC scheme remains t256:; web+tcontent: is the letters-only compatibility alias.
+- [x] Implement strict alias adapter and handler entry point in `web/protocol-handler.mjs` and `resolve.html` ^web-alias-adapter done:2026-10-14 #web-handler
+  Converts only the recognized alias, preserves CID case, decodes transport once and rejects malformed encodings, unknown aliases and duplicate parameters.
+- [x] Add explicit website protocol-handler registration and removal controls ^web-register-ui done:2026-10-14 #web-handler
+  Same-origin resolve.html#uri=%s fragment template without queries or helper capabilities; verified by engine tests.
+- [x] Reuse verified public, inline and pasted-helper resolution on incoming alias links ^web-alias-resolve done:2026-10-14 #web-handler
+  Waits for user provider choice before fetching, clears old previews on hash change and retains canonical t256: in downloads and shared links.
+- [x] Add explicit Remember connection and Forget remembered connection controls ^web-remember-connection done:2026-10-14 #web-handler
+  Restores validated loopback URL without auto-fetching; see Ecosystem principles task remember-connection for storage policy decision.
+- [x] Add negative engine tests for exact `web+t256:` registration rejection ^web-negative-t256 done:2026-10-14 #web-handler
+  Verified in Chromium, WebKit and Firefox CI checks without bypassing valid-registration consent.
+- [x] Publish canonical, alias and HTTPS resolver examples with fallback guidance ^web-alias-docs done:2026-10-14 #web-handler
+  Documented in browser-support/README.md and resolve.html.
+- [ ] Add optional Firefox `protocol_handlers` extension manifest route to extension viewer ^web-firefox-manifest after:web-alias-adapter,ext-build needs:js,python,tests #web-handler #firefox
+  Keep Firefox-specific manifest fields separate from Chromium and Safari packages and avoid competing registrations by default.
+- [ ] Add optional installable Chromium PWA with scoped `protocol_handlers` and install/removal docs ^web-chromium-pwa after:web-register-ui needs:html,js,docs,tests #web-handler #pwa
+  Keep resolve.html usable without PWA installation and test OS integration separately from website registration.
+- [ ] Validate real website protocol-handler consent and dispatch in installed Firefox, Chrome and Edge ^web-validate-website after:web-register-ui who:curt needs:manual-test #web-handler
+  Exercise accepted and denied prompts, private windows and browser-settings removal; record address-bar results separately from clicked links.
+- [ ] Probe website and PWA protocol-handler support on installed Edge, Brave and Opera ^web-validate-pwa after:web-chromium-pwa who:curt needs:manual-test #web-handler #pwa
+  Test under default browser settings rather than inheriting Chrome's support claim.
+- [ ] Validate Firefox extension manifest `protocol_handlers` dispatch in installed Firefox ^web-validate-firefox-manifest after:web-firefox-manifest who:curt needs:manual-test #web-handler #firefox
+  Verify clicked alias arrives as canonical t256: and does not conflict with website registration.
+- [ ] Investigate browser-specific exceptions or flags for exact `web+t256:` in isolated profiles ^web-investigate-t256 after:web-negative-t256 who:curt needs:decide,manual-test #web-handler
+  Document findings only; never silently enable browser flags. Upstream WHATWG/engine allowlist changes are long-term only.
+
+## 3. OS registration, native helper and distribution
+
+- [x] Implement per-user `t256:` scheme registration for macOS, Windows and Linux in `t256_helper/install.py` ^os-scheme-register done:2026-10-14 #os-helper
+  Includes automatic helper startup, strict URI parsing, ownership-aware removal and Linux previous-handler restoration.
+- [x] Implement verified gateway launch and extension-scoped Chrome-family/Firefox native-host registration ^os-native-host done:2026-10-14 #os-helper
+  Native manifests allow only the specified extension ID.
+- [x] Run Python helper, gateway and registration unit tests on macOS, Windows and Linux in CI ^os-unit-ci done:2026-10-14 #os-helper
+  Configured in .github/workflows/browser-support.yml.
+- [ ] Improve launch feedback and destination selection in desktop helper ^os-launch-feedback after:os-native-host needs:python,js,tests #os-helper
+  Distinguish invalid URI, missing provider/auth, blocked browser launch and expired connection; open in requesting extension when available with default browser/gateway fallback.
+- [ ] Package standalone desktop helper runtime with install, update and removal UI for macOS, Windows and Linux ^os-standalone-packages after:os-launch-feedback needs:python,shell,tests,docs #os-helper #packaging
+  Keep the existing Python source package (t256-desktop.zip) usable; test spaces/non-ASCII paths, moved installs, existing handler ownership and uninstall after default-handler changes.
+- [ ] Acquire macOS and Windows code-signing and notarization identities ^os-signing-identities who:curt needs:secrets,ops #os-helper #external
+  Required for distributable signed/notarized macOS app and signed Windows installer.
+- [ ] Build signed and notarized macOS app bundle with LaunchServices validation and Safari containing-app path ^os-macos-app after:os-standalone-packages,os-signing-identities,ext-safari-app needs:python,shell,docs #os-helper #macos
+  Replaces the locally ad-hoc signed AppleScript development wrapper for end-user distribution.
+- [ ] Build signed per-user Windows installer with safe argument forwarding and native-host discovery ^os-windows-installer after:os-standalone-packages,os-signing-identities needs:python,shell,docs #os-helper #windows
+  Avoid administrator requirements and avoid replacing another handler without a deliberate user choice.
+- [ ] Validate Linux desktop entry, `xdg-mime`, portals and Flatpak/Snap sandbox behavior ^os-linux-desktop after:os-standalone-packages who:curt needs:manual-test #os-helper #linux
+  Test GNOME and KDE and document dependency and sandbox access limits for mounted shares, launchers and native hosts.
+- [ ] Perform fresh-profile OS dispatch and install/uninstall checks on macOS, Windows and Linux ^os-fresh-profile-checks after:os-launch-feedback who:curt needs:manual-test #os-helper
+  Exercise clicked, typed and pasted URIs, prompt accept/deny, browser closed, helper stopped, repeated launches, private windows, provider grants/revocation, disconnected shares and GitHub login/SSO.
+  Record browser build, OS version and default settings; classify address-bar search fallback as a limitation.
+
+## 4. Browser coverage and release gates
+
+Every target needs a recorded pass or a documented limitation in browser-support/README.md before being advertised as release-ready.
+
+- [ ] Record release-gate evidence for Chrome and Edge on macOS, Windows and Linux ^gate-chrome-edge after:ext-validate-chromium,web-validate-website,os-fresh-profile-checks,os-macos-app,os-windows-installer,os-linux-desktop who:curt needs:manual-test,release #release
+- [ ] Record release-gate evidence for Firefox on macOS, Windows and Linux ^gate-firefox after:ext-validate-firefox,web-validate-website,web-validate-firefox-manifest,os-fresh-profile-checks,os-macos-app,os-windows-installer,os-linux-desktop who:curt needs:manual-test,release #release
+- [ ] Record release-gate evidence for Brave and Opera on macOS, Windows and Linux ^gate-brave-opera after:ext-validate-chromium,web-validate-pwa,os-fresh-profile-checks,os-macos-app,os-windows-installer,os-linux-desktop who:curt needs:manual-test,release #release
+- [ ] Record release-gate evidence for Safari on macOS ^gate-safari after:ext-validate-safari,os-fresh-profile-checks,os-macos-app who:curt needs:manual-test,release #release
+
+## 5. Ecosystem principles and migration
+
+One task per declared deviation or pending audit item in AGENTS.md ("Ecosystem principles"). Remove a deviation from AGENTS.md in the same commit that finishes its task.
+
+- [ ] Decide whether "Remember connection" stays session-only or remains a permanent deviation ^remember-connection needs:decide who:curt #principles
+  PRINCIPLES.md §8.3.3, §10.5. Currently stores the helper's connection URL (a bearer capability) in localStorage (browser-support/web/connection-preference.mjs).
+- [ ] Audit cache-write verification in the desktop helper and extensions against PRINCIPLES.md §6.2 ^audit-cache-write needs:python,js,tests #principles
+  Carried over from 256t.org's audit-rest for the browser-support scope; update AGENTS.md once verified.
+- [ ] Update 256t.org/browser-support and 256t.org/TASKS.md to point to curtcox/t256 ^upstream-256t-org-handoff who:curt needs:decide,ops #external
+  In repository curtcox/256t.org: decide whether to archive or slim down browser-support/ once this standalone repository is active.

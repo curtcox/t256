@@ -1,0 +1,76 @@
+# t256
+
+Standalone home for t256 browser and desktop support: the Python desktop helper (`browser-support/t256_helper`),
+browser extensions (`browser-support/extensions`), web loader and protocol handler (`browser-support/web`,
+`resolve.html`), and platform distribution packages.
+
+Architecture, protocol constraints, browser coverage targets and acceptance criteria live in
+[browser-support/README.md](browser-support/README.md).
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `PYTHONPATH=browser-support python3 -m unittest discover -s browser-support/tests -v` | Python resolver, gateway, i18n and desktop unit tests |
+| `npm --prefix browser-support test` | Node loader, browser-integration and i18n unit tests |
+| `python3 browser-support/build_loader.py` | Regenerate `browser-support/web/loader.js` from ESM sources |
+| `python3 browser-support/build_extensions.py` | Build Chromium, Firefox and Safari Web Extension bundles under `browser-support/dist/extensions/` |
+| `python3 browser-support/build_distribution.py` | Build source distribution `browser-support/dist/t256-desktop.zip` |
+| `npm --prefix browser-support run test:browsers` | Playwright engine tests (after `npm --prefix browser-support ci` and Playwright browser install) |
+| `npx --yes github:curtcox/todo#v0.1.0 check --strict TASKS.md` | Validate `TASKS.md` (run by CI and Claude Code hooks) |
+
+Pushing to `main` runs the CI workflows in `.github/workflows/tasks.yml` and `.github/workflows/browser-support.yml`.
+This repository uses SHA-256 git objects (`git rev-parse --show-object-format` is `sha256`), so workflows check out
+with plain `git` instead of `actions/checkout`.
+
+## Work tracking
+
+Work is tracked in [TASKS.md](TASKS.md), a
+[Tasklines](https://github.com/curtcox/todo/blob/v0.1.0/docs/formats/tasklines.md) list:
+the only record of what is done, in progress and left.
+[browser-support/README.md](browser-support/README.md) holds the design and acceptance criteria;
+live task status lives only in `TASKS.md`.
+Run the command line as `npx --yes github:curtcox/todo#v0.1.0` (below as `tl`).
+Use it instead of editing the list by hand when it can make the change: its edits are read back and refused if anything else would change.
+
+1. At the start, `tl next --who claude` lists what you can do (a hook prints it).
+   `tl show REF` explains a task.
+2. Before working on a listed task, claim it: `tl start REF --who claude`. Commit
+   the claim on its own.
+3. Add a note for the next session only when there is something it needs:
+   `tl note REF "…"`, one line.
+4. Finish with evidence, in the commit with the work: `tl done REF --note "…"`.
+   Or give it back with a reason: `tl release REF --who claude --note "…"`. Name
+   the task's `^id` in the commit message.
+5. New work found along the way: `tl add "Title" [fields]`, with `after:` or
+   `needs:` if it waits on something. Don't start it unless asked.
+
+- Never tick a task assigned to someone else, or tagged `#external`; add a note
+  instead. Tasks needing secrets, dashboards, payment, manual browser/OS checks
+  or owner decisions are `who:curt`: prepare what can be prepared in code, then
+  say what is left.
+- Never use `--force` to get past a refusal without saying why in a note.
+- Steps within one session stay in the session's own todo list, not here.
+- Never put secrets in the list. Name what is needed: `needs:"npm token"`.
+- CI runs `tl check --strict`, so the list must stay free of warnings.
+
+## Ecosystem principles
+
+This repository is part of the 256t ecosystem and follows
+[PRINCIPLES.md](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments/blob/main/PRINCIPLES.md).
+Where these instructions and the principles disagree, the principles win unless a deviation below
+says otherwise. Do not add an undeclared deviation: if a task needs one, ask the owner, and record
+it here once approved (PRINCIPLES.md §13).
+
+### Deviations
+
+Carried over from the `256t.org` audit on 2026-12-09 for the browser-support codebase. Remove an
+entry in the same commit that finishes its task.
+
+- **§8.3.3, §10.5** "Remember connection" stores the desktop helper's connection URL, which
+  `browser-support/README.md` documents as a bearer capability, in `localStorage`
+  (`browser-support/web/connection-preference.mjs`). Plan: owner to decide whether to keep it
+  session-only or keep this as a permanent deviation. Task: `^remember-connection`.
+
+Not yet audited: §6.2 (cache-write verification in the desktop helper and extensions).
+Task: `^audit-cache-write`.
