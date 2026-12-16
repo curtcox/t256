@@ -23,33 +23,37 @@ function applyFragment() {
 }
 applyFragment();
 window.addEventListener('hashchange', applyFragment);
+// Scrub any legacy persistent localStorage entry (connections are session-only).
+try { forgetConnection(localStorage); } catch { /* Storage may be unavailable. */ }
 try {
-  const saved = loadConnection(localStorage);
+  const saved = loadConnection(sessionStorage);
   if (saved) {
     element('connection').value = saved;
     element('forget-connection').hidden = false;
-    element('connection-status').textContent = 'Using your remembered connection. Replace it after the helper restarts, or forget it here.';
+    element('connection-status').textContent = 'Using your session connection. It clears when this tab closes; replace it after the helper restarts, or forget it here.';
   }
 } catch {
   // Invalid/stale configuration must not prevent manual retrieval or registration.
-  try { forgetConnection(localStorage); } catch { /* Storage may be unavailable. */ }
-  element('connection-status').textContent = 'No saved connection is available. You can still paste one for this visit.';
+  try { forgetConnection(sessionStorage); } catch { /* Storage may be unavailable. */ }
+  element('connection-status').textContent = 'No saved session connection is available. You can still paste one for this visit.';
 }
 element('save-connection').addEventListener('click', () => {
   try {
-    element('connection').value = saveConnection(localStorage, element('connection').value.trim());
+    element('connection').value = saveConnection(sessionStorage, element('connection').value.trim());
     element('forget-connection').hidden = false;
-    element('connection-status').textContent = 'Connection remembered for this site in this browser. Content still waits for Resolve and verify.';
+    element('connection-status').textContent = 'Connection remembered for this tab session only. Content still waits for Resolve and verify.';
   } catch {
-    element('connection-status').textContent = 'Could not remember this connection. Use a valid helper connection URL; if browser storage is blocked, paste it for each visit.';
+    element('connection-status').textContent = 'Could not remember this connection. Use a valid helper connection URL; if session storage is blocked, paste it for each visit.';
   }
 });
 element('forget-connection').addEventListener('click', () => {
   try {
-    forgetConnection(localStorage); element('connection').value = '';
+    forgetConnection(sessionStorage);
+    try { forgetConnection(localStorage); } catch { /* Storage may be unavailable. */ }
+    element('connection').value = '';
     element('forget-connection').hidden = true;
-    element('connection-status').textContent = 'Remembered connection removed. To revoke this site’s provider access, remove its grant in helper settings.';
-  } catch { element('connection-status').textContent = 'Could not remove the saved connection. Clear this site’s browser storage, or revoke its grant in helper settings.'; }
+    element('connection-status').textContent = 'Session connection removed. To revoke this site’s provider access, remove its grant in helper settings.';
+  } catch { element('connection-status').textContent = 'Could not remove the saved connection. Close this tab or clear browser storage, and revoke its grant in helper settings.'; }
 });
 let template;
 try { if (window.isSecureContext) template = handlerTemplate(location.href); }

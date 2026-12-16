@@ -65,10 +65,5 @@ it here once approved (PRINCIPLES.md §13).
 
 ### Deviations
 
-Carried over from the `256t.org` audit on 2026-12-09 for the browser-support codebase. Remove an
-entry in the same commit that finishes its task.
-
-- **§8.3.3, §10.5** "Remember connection" stores the desktop helper's connection URL, which
-  `browser-support/README.md` documents as a bearer capability, in `localStorage`
-  (`browser-support/web/connection-preference.mjs`). Plan: owner to decide whether to keep it
-  session-only or keep this as a permanent deviation. Task: `^remember-connection`.
+None. (The `§8.3.3, §10.5` `^remember-connection` deviation was resolved on 2026-12-16 by moving
+remembered connections to tab-scoped `sessionStorage` and scrubbing legacy `localStorage` entries.)

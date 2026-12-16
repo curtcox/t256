@@ -596,14 +596,15 @@ connection or credentials. A successful API call reports a request sent rather
 than claiming approval; the browser controls confirmation and defaults. Incoming
 links populate the canonical URI field and wait for **Resolve and verify** before
 accessing providers. Existing providers and a pasted helper connection can be
-selected for that visit. **Remember connection in this browser** explicitly
-saves the validated connection in this site's browser storage and restores it
-for subsequent visits, including alias navigation. Connections are not saved
-automatically, and restoration does not fetch content. Replace a remembered URL
-after restarting the helper; stale/revoked grants still fail at retrieval.
-**Forget remembered connection** removes the saved URL and clears the field;
-revoking provider access requires removing the site's grant in helper settings.
-If browser storage is blocked, manual connection entry and resolution still work.
+selected for that visit. **Remember connection for this session** explicitly saves the validated
+connection in this tab's `sessionStorage` and restores it across reloads within
+the same tab session, including alias navigation. Connections are never written
+to persistent `localStorage`, are not saved automatically, and clear when the
+tab closes; restoration does not fetch content. Replace a session URL after
+restarting the helper; stale/revoked grants still fail at retrieval. **Forget
+session connection** removes the saved URL and clears the field; revoking
+provider access requires removing the site's grant in helper settings. If
+session storage is blocked, manual connection entry and resolution still work.
 
 Use **Remove browser link handler** where the browser exposes removal, or change
 the handler in browser settings. Unsupported/blocked registration leaves manual

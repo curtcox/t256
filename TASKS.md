@@ -104,6 +104,9 @@ Migrated from [256t.org/browser-support](https://github.com/curtcox/256t.org/tre
 - [ ] Perform fresh-profile OS dispatch and install/uninstall checks on macOS, Windows and Linux ^os-fresh-profile-checks after:os-launch-feedback who:curt needs:manual-test #os-helper
   Exercise clicked, typed and pasted URIs, prompt accept/deny, browser closed, helper stopped, repeated launches, private windows, provider grants/revocation, disconnected shares and GitHub login/SSO.
   Record browser build, OS version and default settings; classify address-bar search fallback as a limitation.
+- [ ] Build native Swift macOS app bundle, DMG and codesign/notarytool script ahead of signing ^os-macos-app-build after:os-standalone-packages,ext-safari-app needs:python,shell,tests,docs #os-helper #macos
+- [ ] Build per-user Inno Setup Windows installer script, builder and signing hook ahead of signing ^os-windows-installer-build after:os-standalone-packages needs:python,shell,tests,docs #os-helper #windows
+- [ ] Add checksum-pinned python-build-standalone runtime embedder and tagged release workflow ^os-embedded-runtimes after:os-standalone-packages needs:python,shell,tests,docs #os-helper #packaging
 
 ## 4. Browser coverage and release gates
 
@@ -113,15 +116,18 @@ Every target needs a recorded pass or a documented limitation in browser-support
 - [ ] Record release-gate evidence for Firefox on macOS, Windows and Linux ^gate-firefox after:ext-validate-firefox,web-validate-website,web-validate-firefox-manifest,os-fresh-profile-checks,os-macos-app,os-windows-installer,os-linux-desktop who:curt needs:manual-test,release #release
 - [ ] Record release-gate evidence for Brave and Opera on macOS, Windows and Linux ^gate-brave-opera after:ext-validate-chromium,web-validate-pwa,os-fresh-profile-checks,os-macos-app,os-windows-installer,os-linux-desktop who:curt needs:manual-test,release #release
 - [ ] Record release-gate evidence for Safari on macOS ^gate-safari after:ext-validate-safari,os-fresh-profile-checks,os-macos-app who:curt needs:manual-test,release #release
+- [ ] Add structured manual validation runbook and evidence ledger for browser and OS release gates ^docs-validation-runbook needs:docs #release
 
 ## 5. Ecosystem principles and migration
 
 One task per declared deviation or pending audit item in AGENTS.md ("Ecosystem principles"). Remove a deviation from AGENTS.md in the same commit that finishes its task.
 
-- [ ] Decide whether "Remember connection" stays session-only or remains a permanent deviation ^remember-connection needs:decide who:curt #principles
+- [x] Decide whether "Remember connection" stays session-only or remains a permanent deviation ^remember-connection needs:decide who:curt #principles done:2026-12-16
   PRINCIPLES.md §8.3.3, §10.5. Currently stores the helper's connection URL (a bearer capability) in localStorage (browser-support/web/connection-preference.mjs).
+  Owner decided 2026-12-16: switched Remember connection to tab-scoped sessionStorage (scrubbing any legacy localStorage entry), updated resolve.html/resolver.mjs/README.md/protocol-handler-smoke.mjs, and removed the §8.3.3/§10.5 deviation from AGENTS.md.
 - [x] Audit cache-write verification in the desktop helper and extensions against PRINCIPLES.md §6.2 ^audit-cache-write needs:python,js,tests #principles who:claude done:2026-12-16
   Carried over from 256t.org's audit-rest for the browser-support scope; update AGENTS.md once verified.
   Audited helper and extensions: added CID+byte verification directly in Resolver.store() with unit test test_cache_write_verifies_cid_and_bytes (51/51 Python tests pass); confirmed extensions do not cache CID bytes.
 - [ ] Update 256t.org/browser-support and 256t.org/TASKS.md to point to curtcox/t256 ^upstream-256t-org-handoff who:curt needs:decide,ops #external
   In repository curtcox/256t.org: decide whether to archive or slim down browser-support/ once this standalone repository is active.
+  Owner decided 2026-12-16: keep 256t.org/browser-support as-is until manual release gates pass.

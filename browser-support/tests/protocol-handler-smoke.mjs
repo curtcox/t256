@@ -20,9 +20,12 @@ export async function protocolHandlerSmoke(page, runtime, fixture) {
     assert.equal(retrievals, 0);
     await page.getByText('Content providers', { exact: true }).click();
     await page.locator('#connection').fill(`${runtime.origin}/s/${runtime.view}`);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('t256.resolver.connection.v1')), null);
     assert.equal(await page.evaluate(() => localStorage.getItem('t256.resolver.connection.v1')), null);
-    await page.getByRole('button', { name: 'Remember connection in this browser' }).click();
+    await page.getByRole('button', { name: 'Remember connection for this session' }).click();
     await page.locator('#connection-status').filter({ hasText: 'Connection remembered' }).waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem('t256.resolver.connection.v1')), null);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('t256.resolver.connection.v1')), `${runtime.origin}/s/${runtime.view}`);
     await page.reload();
     await page.waitForFunction(expected => document.querySelector('#connection').value === expected, `${runtime.origin}/s/${runtime.view}`);
     assert.equal(retrievals, 0);
@@ -34,8 +37,9 @@ export async function protocolHandlerSmoke(page, runtime, fixture) {
     await page.waitForFunction(() => document.querySelector('#uri').value === 't256:AAAAAAAFaGVsbG8.txt');
     assert.equal(await page.locator('#download').isHidden(), true);
     await page.getByText('Content providers', { exact: true }).click();
-    await page.getByRole('button', { name: 'Forget remembered connection' }).click();
+    await page.getByRole('button', { name: 'Forget session connection' }).click();
     assert.equal(await page.locator('#connection').inputValue(), '');
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('t256.resolver.connection.v1')), null);
     assert.equal(await page.evaluate(() => localStorage.getItem('t256.resolver.connection.v1')), null);
     await page.getByRole('button', { name: 'Resolve and verify' }).click();
     await page.locator('#status').filter({ hasText: 'Verified 5 bytes' }).waitFor();
@@ -73,11 +77,11 @@ export async function protocolHandlerSmoke(page, runtime, fixture) {
     Storage.prototype.getItem = Storage.prototype.setItem = () => { throw new DOMException('Storage unavailable', 'SecurityError'); };
   });
   await page.goto(address + '#uri=' + encodeURIComponent('t256:AAAAAAAFaGVsbG8.txt'));
-  await page.locator('#connection-status').filter({ hasText: 'No saved connection' }).waitFor({ state: 'attached' });
+  await page.locator('#connection-status').filter({ hasText: 'No saved session connection' }).waitFor({ state: 'attached' });
   await page.getByRole('button', { name: 'Resolve and verify' }).click();
   await page.locator('#status').filter({ hasText: 'Verified 5 bytes' }).waitFor();
   await page.getByText('Content providers', { exact: true }).click();
   await page.locator('#connection').fill(`${runtime.origin}/s/${runtime.view}`);
-  await page.getByRole('button', { name: 'Remember connection in this browser' }).click();
+  await page.getByRole('button', { name: 'Remember connection for this session' }).click();
   await page.locator('#connection-status').filter({ hasText: 'Could not remember' }).waitFor();
 }
