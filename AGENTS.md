@@ -71,6 +71,3 @@ entry in the same commit that finishes its task.
   `browser-support/README.md` documents as a bearer capability, in `localStorage`
   (`browser-support/web/connection-preference.mjs`). Plan: owner to decide whether to keep it
   session-only or keep this as a permanent deviation. Task: `^remember-connection`.
-
-Not yet audited: §6.2 (cache-write verification in the desktop helper and extensions).
-Task: `^audit-cache-write`.

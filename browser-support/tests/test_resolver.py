@@ -283,6 +283,25 @@ class ResolverTests(unittest.TestCase):
                 release.set()
             with self.assertRaises(ResolutionError): old.result(timeout=3)
 
+    def test_cache_write_verifies_cid_and_bytes(self):
+        content = b"cache-write-verification-" + b"x" * 100
+        cid = compute_cid(content)
+        for bad_cid, bad_bytes in [
+            (cid, b"x" * len(content)),
+            (cid, content[:-1]),
+            (cid + ".txt", content),
+            ("../" + cid, content),
+            ("not-a-valid-cid", content),
+        ]:
+            with self.subTest(bad_cid=bad_cid, length=len(bad_bytes)), self.assertRaises(ValueError):
+                self.resolver.store(bad_cid, bad_bytes, budget=len(content) * 2)
+        # Mismatched bytes still fail verification even when exceeding the cache budget.
+        with self.assertRaises(ValueError):
+            self.resolver.store(cid, b"y" * len(content), budget=1)
+        self.assertEqual(list(self.resolver.cache.iterdir()), [])
+        self.resolver.store(cid, content, budget=len(content) * 2)
+        self.assertEqual((self.resolver.cache / cid).read_bytes(), content)
+
 
 if __name__ == "__main__":
     unittest.main()

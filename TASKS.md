@@ -110,7 +110,8 @@ One task per declared deviation or pending audit item in AGENTS.md ("Ecosystem p
 
 - [ ] Decide whether "Remember connection" stays session-only or remains a permanent deviation ^remember-connection needs:decide who:curt #principles
   PRINCIPLES.md §8.3.3, §10.5. Currently stores the helper's connection URL (a bearer capability) in localStorage (browser-support/web/connection-preference.mjs).
-- [/] Audit cache-write verification in the desktop helper and extensions against PRINCIPLES.md §6.2 ^audit-cache-write needs:python,js,tests #principles who:claude
+- [x] Audit cache-write verification in the desktop helper and extensions against PRINCIPLES.md §6.2 ^audit-cache-write needs:python,js,tests #principles who:claude done:2026-12-16
   Carried over from 256t.org's audit-rest for the browser-support scope; update AGENTS.md once verified.
+  Audited helper and extensions: added CID+byte verification directly in Resolver.store() with unit test test_cache_write_verifies_cid_and_bytes (51/51 Python tests pass); confirmed extensions do not cache CID bytes.
 - [ ] Update 256t.org/browser-support and 256t.org/TASKS.md to point to curtcox/t256 ^upstream-256t-org-handoff who:curt needs:decide,ops #external
   In repository curtcox/256t.org: decide whether to archive or slim down browser-support/ once this standalone repository is active.

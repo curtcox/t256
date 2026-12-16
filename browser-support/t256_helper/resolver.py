@@ -270,6 +270,11 @@ class Resolver:
         raise ResolutionError(failures)
 
     def store(self, cid, content, budget):
+        # Verify on every cache write (PRINCIPLES.md §6.2), not only at download.
+        uri = parse_uri("t256:" + cid)
+        if uri.cid != cid:
+            raise ValueError("Cache key must be a bare CID")
+        uri.verify(content)
         if len(content) > budget:
             return
         fd, temporary = tempfile.mkstemp(dir=self.cache, prefix=".pending-")
