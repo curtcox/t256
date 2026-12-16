@@ -104,7 +104,7 @@ Migrated from [256t.org/browser-support](https://github.com/curtcox/256t.org/tre
 - [ ] Perform fresh-profile OS dispatch and install/uninstall checks on macOS, Windows and Linux ^os-fresh-profile-checks after:os-launch-feedback who:curt needs:manual-test #os-helper
   Exercise clicked, typed and pasted URIs, prompt accept/deny, browser closed, helper stopped, repeated launches, private windows, provider grants/revocation, disconnected shares and GitHub login/SSO.
   Record browser build, OS version and default settings; classify address-bar search fallback as a limitation.
-- [ ] Build native Swift macOS app bundle, DMG and codesign/notarytool script ahead of signing ^os-macos-app-build after:os-standalone-packages,ext-safari-app needs:python,shell,tests,docs #os-helper #macos
+- [/] Build native Swift macOS app bundle, DMG and codesign/notarytool script ahead of signing ^os-macos-app-build after:os-standalone-packages,ext-safari-app needs:python,shell,tests,docs #os-helper #macos who:claude
 - [ ] Build per-user Inno Setup Windows installer script, builder and signing hook ahead of signing ^os-windows-installer-build after:os-standalone-packages needs:python,shell,tests,docs #os-helper #windows
 - [ ] Add checksum-pinned python-build-standalone runtime embedder and tagged release workflow ^os-embedded-runtimes after:os-standalone-packages needs:python,shell,tests,docs #os-helper #packaging
 
