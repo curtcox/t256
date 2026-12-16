@@ -26,7 +26,7 @@ Migrated from [256t.org/browser-support](https://github.com/curtcox/256t.org/tre
 - [x] Extend optional continued adaptation to dynamic page resources ^ext-watch-resources after:ext-watch-links needs:js,tests #extension who:claude done:2026-12-16
   Preserve page edits during retrieval, release resources on teardown, avoid repeated media loads and verify bytes before use.
   Added watch-resources.js and shared t256CreateResourceAdapter in content.js with popup start/stop controls, i18n keys (en/zh_CN/pt_BR), AbortController teardown, in-flight page-edit preservation, deduplicated media.load(), unit and Chromium extension-smoke tests; 22/22 Node and 52/52 Python tests pass.
-- [ ] Add optional per-site adaptation persistence with explicit site permissions and disable control ^ext-site-persistence after:ext-watch-resources needs:js,tests #extension
+- [/] Add optional per-site adaptation persistence with explicit site permissions and disable control ^ext-site-persistence after:ext-watch-resources needs:js,tests #extension who:claude
   Opt-in only; current link watching remains confined to the active document until granted.
 - [x] Define and implement frame and open-shadow-root coverage plus failure reporting ^ext-frames-shadow after:ext-watch-links needs:js,tests #extension who:claude done:2026-12-16
   Report inaccessible frames, protected browser pages, restrictive CSP and local-network permission failures; keep link-only adaptation free of local provider grants.
