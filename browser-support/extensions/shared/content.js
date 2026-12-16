@@ -185,3 +185,88 @@ globalThis.t256AdaptPage = async base => {
   const result = { adapted, ...(inaccessibleFrames ? { inaccessibleFrames } : {}) };
   return failures.size ? { ...result, error: [...failures].join('\n') } : result;
 };
+// Opt-in ordered execution for inert application/t256 declarations (classic scripts verified as blobs,
+// module dependency maps resolved before modules). Never runs automatically during t256AdaptPage.
+globalThis.t256HydrateScripts = async (rawBase, { nonce } = {}) => {
+  const base = globalThis.t256ValidateConnection(rawBase);
+  const failures = new Set();
+  let executed = 0;
+  let importMaps = 0;
+  const loadElement = (element, message) => new Promise((resolve, reject) => {
+    let cspDirective = null;
+    const onCsp = event => { if (!cspDirective && event?.effectiveDirective) cspDirective = event.effectiveDirective; };
+    const cleanup = () => {
+      element.removeEventListener('load', onLoad);
+      element.removeEventListener('error', onError);
+      document.removeEventListener?.('securitypolicyviolation', onCsp);
+    };
+    const onLoad = () => { cleanup(); resolve(); };
+    const onError = () => { cleanup(); reject(new Error(cspDirective ? `${message} (blocked by CSP ${cspDirective})` : message)); };
+    element.addEventListener('load', onLoad, { once: true });
+    element.addEventListener('error', onError, { once: true });
+    document.addEventListener?.('securitypolicyviolation', onCsp);
+    document.head.append(element);
+  });
+  const resolveJs = async rawUri => {
+    const parsed = globalThis.t256URI.parseUri(rawUri);
+    const res = await fetch(`${base}/resolve?uri=${encodeURIComponent(parsed.uri)}`, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw new Error(`Provider access or retrieval failed (HTTP ${res.status})`);
+    const details = await res.json();
+    if (details.uri !== parsed.uri || details.length !== parsed.length) throw new Error('Resolver returned a different identifier');
+    if (details.type !== 'text/javascript') throw new TypeError('A script URI needs a .js or .mjs suffix');
+    return { parsed, url: `${base}/resource/${parsed.cid}${parsed.suffix}` };
+  };
+  for (const mapEl of document.querySelectorAll('script[type="application/t256-importmap"]')) {
+    if (mapEl.dataset.t256Hydrated === 'true') continue;
+    try {
+      const parsedMap = JSON.parse(mapEl.textContent ?? '');
+      if (!parsedMap?.imports || typeof parsedMap.imports !== 'object' || Array.isArray(parsedMap.imports)) {
+        throw new TypeError('application/t256-importmap must contain an imports object');
+      }
+      const entries = await Promise.all(Object.entries(parsedMap.imports).map(async ([spec, uri]) => [spec, (await resolveJs(uri)).url]));
+      const script = document.createElement('script');
+      script.type = 'importmap';
+      const effectiveNonce = nonce || mapEl.nonce || undefined;
+      if (effectiveNonce) script.nonce = effectiveNonce;
+      script.textContent = JSON.stringify({ imports: Object.fromEntries(entries) });
+      document.head.append(script);
+      mapEl.dataset.t256Hydrated = 'true';
+      importMaps++;
+    } catch (error) { failures.add(error.message); }
+  }
+  for (const placeholder of document.querySelectorAll('script[type="application/t256"][data-t256-src]')) {
+    if (placeholder.dataset.t256Hydrated === 'true') continue;
+    const rawUri = placeholder.dataset.t256Src;
+    const isModule = placeholder.dataset.t256Module === 'true';
+    let blobUrl = null;
+    try {
+      const { parsed, url } = await resolveJs(rawUri);
+      const script = document.createElement('script');
+      const effectiveNonce = nonce || placeholder.nonce || undefined;
+      if (effectiveNonce) script.nonce = effectiveNonce;
+      if (isModule) {
+        script.type = 'module';
+        script.crossOrigin = 'anonymous';
+        script.src = url;
+      } else {
+        let bytes = parsed.inline;
+        if (bytes === null) {
+          const rawRes = await fetch(`${base}/raw/${parsed.cid}${parsed.suffix}`, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20000) });
+          if (!rawRes.ok) throw new Error(`Provider access or retrieval failed (HTTP ${rawRes.status})`);
+          bytes = await globalThis.t256URI.readVerified(rawRes, parsed);
+        }
+        blobUrl = URL.createObjectURL(new Blob([bytes], { type: 'text/javascript' }));
+        script.async = false;
+        script.src = blobUrl;
+      }
+      await loadElement(script, 'Script failed to load; check page CSP and module mappings');
+      placeholder.dataset.t256Hydrated = 'true';
+      executed++;
+    } catch (error) {
+      failures.add(error.message);
+    } finally {
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+    }
+  }
+  return failures.size ? { executed, importMaps, error: [...failures].join('\n') } : { executed, importMaps };
+};

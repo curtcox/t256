@@ -161,3 +161,74 @@ test('helper retrieval errors expose structured provider diagnostics', async () 
     await assert.rejects(client.resolve('t256:AAAAAAAFaGVsbG8.txt'), /HTTP 502/);
   } finally { globalThis.fetch = original; }
 });
+
+test('hydrate resolves declarative application/t256-importmap before modules, preserves order and reports CSP blocks', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalDoc = globalThis.document;
+  const depUri = `t256:${await computeCid('export const x = 1;')}.mjs`;
+  const modUri = `t256:${await computeCid('import { x } from "dep"; window.v = x;')}.mjs`;
+  const appended = [];
+  const cspListeners = new Set();
+  const makeScript = () => {
+    const listeners = new Map();
+    return {
+      listeners,
+      addEventListener(name, fn) { listeners.set(name, fn); },
+      removeEventListener(name, fn) { if (listeners.get(name) === fn) listeners.delete(name); },
+      remove() {},
+    };
+  };
+  const fakeDoc = {
+    addEventListener(name, fn) { if (name === 'securitypolicyviolation') cspListeners.add(fn); },
+    removeEventListener(name, fn) { if (name === 'securitypolicyviolation') cspListeners.delete(fn); },
+    createElement: () => makeScript(),
+    head: {
+      append(el) {
+        appended.push(el);
+        if (el.type === 'module') {
+          if (fakeDoc.blockCsp) {
+            for (const fn of cspListeners) fn({ effectiveDirective: 'script-src-elem' });
+            el.listeners.get('error')?.();
+          } else {
+            el.listeners.get('load')?.();
+          }
+        }
+      },
+    },
+  };
+  const mapEl = { nonce: 'map-nonce', textContent: JSON.stringify({ imports: { dep: depUri } }) };
+  const modEl = { nonce: 'mod-nonce', dataset: { t256Src: modUri, t256Module: 'true' } };
+  const root = {
+    querySelectorAll: sel => {
+      if (sel === 'script[type="application/t256-importmap"]') return [mapEl];
+      if (sel === 'script[type="application/t256"][data-t256-src]') return [modEl];
+      return [];
+    },
+  };
+  try {
+    globalThis.document = fakeDoc;
+    globalThis.fetch = async url => {
+      const u = new URL(url).searchParams.get('uri');
+      const parsed = parseUri(u);
+      return Response.json({ uri: parsed.uri, length: parsed.length, type: 'text/javascript' });
+    };
+    const client = new T256Client('http://127.0.0.1:25600/s/test-key');
+    await client.hydrate(root);
+    assert.equal(appended.length, 2);
+    assert.equal(appended[0].type, 'importmap');
+    assert.equal(appended[0].nonce, 'map-nonce');
+    assert.match(JSON.parse(appended[0].textContent).imports.dep, /\/s\/test-key\/resource\//);
+    assert.equal(appended[1].type, 'module');
+    assert.equal(appended[1].nonce, 'mod-nonce');
+    // CSP violation directive is included when loading fails.
+    fakeDoc.blockCsp = true;
+    const modEl2 = { dataset: { t256Src: modUri, t256Module: 'true' } };
+    await assert.rejects(
+      client.hydrate({ querySelectorAll: sel => (sel === 'script[type="application/t256"][data-t256-src]' ? [modEl2] : []) }),
+      /blocked by CSP script-src-elem/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.document = originalDoc;
+  }
+});

@@ -52,16 +52,21 @@ export class T256Client {
   async loaded(element, start, signal, message) {
     this.check(signal);
     return new Promise((resolve, reject) => {
+      let cspDirective = null;
+      const onCsp = event => {
+        if (!cspDirective && event?.effectiveDirective) cspDirective = event.effectiveDirective;
+      };
       const cleanup = () => {
         clearTimeout(timer);
         element.removeEventListener('load', success);
         element.removeEventListener('error', failure);
         signal?.removeEventListener('abort', aborted);
         this.lifetime.signal.removeEventListener('abort', disposed);
+        globalThis.document?.removeEventListener?.('securitypolicyviolation', onCsp);
       };
       const success = () => { cleanup(); resolve(element); };
       const fail = error => { cleanup(); reject(error); };
-      const failure = () => fail(new Error(message));
+      const failure = () => fail(new Error(cspDirective ? `${message} (blocked by CSP ${cspDirective})` : message));
       const aborted = () => fail(signal.reason);
       const disposed = () => fail(this.lifetime.signal.reason);
       const timer = setTimeout(() => fail(new Error('t256 resource loading timed out')), this.timeout);
@@ -69,6 +74,7 @@ export class T256Client {
       element.addEventListener('error', failure, { once: true });
       signal?.addEventListener('abort', aborted, { once: true });
       this.lifetime.signal.addEventListener('abort', disposed, { once: true });
+      globalThis.document?.addEventListener?.('securitypolicyviolation', onCsp);
       try { start(); } catch (error) { fail(error); }
     });
   }
@@ -177,15 +183,29 @@ export class T256Client {
     for (const link of select('link[data-t256-href]')) {
       if (link.rel !== 'stylesheet') throw new TypeError('Only stylesheet links are supported');
       link.crossOrigin = 'anonymous';
-      if (nonce) link.nonce = nonce;
+      const effectiveNonce = nonce || link.nonce || undefined;
+      if (effectiveNonce) link.nonce = effectiveNonce;
       const uri = link.dataset.t256Href;
       const url = (await this.resolve(uri, { signal })).url;
       await this.loaded(link, () => { link.href = url; }, signal, 'Stylesheet failed to load; check page CSP');
       this.hydrated.set(link, uri);
     }
+    // Resolve declarative module dependency maps before loading any module scripts.
+    for (const mapEl of [...(root.matches?.('script[type="application/t256-importmap"]') ? [root] : []), ...root.querySelectorAll('script[type="application/t256-importmap"]')]) {
+      const raw = mapEl.textContent ?? '';
+      if (this.hydrated.get(mapEl) === raw) continue;
+      let parsed;
+      try { parsed = JSON.parse(raw); }
+      catch { throw new SyntaxError('Invalid application/t256-importmap JSON'); }
+      if (!parsed || typeof parsed !== 'object' || !parsed.imports || typeof parsed.imports !== 'object' || Array.isArray(parsed.imports)) {
+        throw new TypeError('application/t256-importmap must contain an imports object');
+      }
+      await this.imports(parsed.imports, { nonce: nonce || mapEl.nonce || undefined, signal });
+      this.hydrated.set(mapEl, raw);
+    }
     for (const placeholder of select('script[type="application/t256"][data-t256-src]')) {
       const uri = placeholder.dataset.t256Src;
-      await this.script(uri, { module: placeholder.dataset.t256Module === 'true', nonce, signal });
+      await this.script(uri, { module: placeholder.dataset.t256Module === 'true', nonce: nonce || placeholder.nonce || undefined, signal });
       this.hydrated.set(placeholder, uri);
     }
   }

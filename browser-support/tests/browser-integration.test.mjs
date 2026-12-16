@@ -393,3 +393,72 @@ test('per-site persistence uses optional_host_permissions only and cleans up rev
   assert.equal(store['t256.persistedSites.v1']['https://revoked.example'], undefined);
   assert.ok(store['t256.persistedSites.v1']['https://granted.example']);
 });
+
+test('t256HydrateScripts verifies bytes before use, resolves importmaps before modules and runs scripts in order', async () => {
+  const destination = await mkdtemp(path.join(tmpdir(), 't256-ext-scripts-'));
+  try {
+    execFileSync(process.env.T256_PYTHON ?? 'python3', [fileURLToPath(new URL('../build_extensions.py', import.meta.url)), '--output', destination]);
+    const uriScript = await readFile(path.join(destination, 'chromium/uri.js'), 'utf8');
+    const contentScript = await readFile(path.join(destination, 'chromium/content.js'), 'utf8');
+    const firstCode = 'window.order.push(1);' + ' '.repeat(80);
+    const firstCid = await computeCid(firstCode);
+    const depCid = await computeCid('export const n = 7;');
+    const modCid = await computeCid('import { n } from "dep";');
+    const order = [];
+    const blobs = [];
+    const revoked = [];
+    const mapEl = { dataset: {}, nonce: 'n1', textContent: JSON.stringify({ imports: { dep: `t256:${depCid}.mjs` } }) };
+    const classicEl = { dataset: { t256Src: `t256:${firstCid}.js` }, nonce: 'n2' };
+    const badEl = { dataset: { t256Src: `t256:${await computeCid('tampered'.repeat(20))}.js` } };
+    const modEl = { dataset: { t256Src: `t256:${modCid}.mjs`, t256Module: 'true' }, nonce: 'n3' };
+    const doc = {
+      addEventListener: () => {}, removeEventListener: () => {},
+      querySelectorAll: sel => {
+        if (sel === 'script[type="application/t256-importmap"]') return [mapEl];
+        if (sel === 'script[type="application/t256"][data-t256-src]') return [classicEl, badEl, modEl];
+        return [];
+      },
+      createElement: () => {
+        const ls = new Map();
+        return {
+          addEventListener: (k, fn) => ls.set(k, fn),
+          removeEventListener: (k, fn) => { if (ls.get(k) === fn) ls.delete(k); },
+          _fireLoad: () => ls.get('load')?.(),
+        };
+      },
+      head: {
+        append: el => {
+          order.push({ type: el.type || 'classic', nonce: el.nonce, src: el.src, text: el.textContent });
+          if (el.type !== 'importmap') el._fireLoad();
+        },
+      },
+    };
+    const context = vm.createContext({
+      URL: Object.assign(function (...a) { return new URL(...a); }, {
+        createObjectURL: b => { const u = `blob:test/${blobs.length}`; blobs.push(b); return u; },
+        revokeObjectURL: u => revoked.push(u),
+      }),
+      Blob, Response, AbortSignal, atob, btoa, Uint8Array, TextEncoder, crypto: globalThis.crypto,
+      document: doc,
+      fetch: async url => {
+        if (url.includes('/resolve?')) {
+          const u = new URL(url).searchParams.get('uri');
+          const p = context.t256URI.parseUri(u);
+          return Response.json({ uri: p.uri, length: p.length, type: 'text/javascript' });
+        }
+        if (url.includes(firstCid)) return new Response(firstCode);
+        return new Response('WRONG BYTES'.padEnd(160, 'x'));
+      },
+    });
+    vm.runInContext(uriScript, context);
+    vm.runInContext(contentScript, context);
+    const res = await context.t256HydrateScripts('http://127.0.0.1:25600/s/test-token');
+    assert.equal(res.importMaps, 1);
+    assert.equal(res.executed, 2);
+    assert.match(res.error, /does not match its CID/);
+    assert.deepEqual(order.map(item => item.type), ['importmap', 'classic', 'module']);
+    assert.deepEqual(order.map(item => item.nonce), ['n1', 'n2', 'n3']);
+    assert.equal(blobs.length, 1);
+    assert.deepEqual(revoked, ['blob:test/0']);
+  } finally { await rm(destination, { recursive: true, force: true }); }
+});
