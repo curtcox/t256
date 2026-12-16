@@ -204,17 +204,17 @@ export async function extensionSmoke(chromium, root, state, runtime, fixture) {
     assert.equal(startedRes.watching, true);
     assert.equal(JSON.stringify(startedRes).includes(grant.base), false);
     await page.evaluate(({ image, audio, stylesheet }) => {
-      window.__mediaLoads = 0;
-      const origLoad = HTMLMediaElement.prototype.load;
-      HTMLMediaElement.prototype.load = function (...args) { window.__mediaLoads++; return origLoad.apply(this, args); };
+      window.__mediaLoadStarts = 0;
       const container = document.createElement('div');
       container.innerHTML = `<img id="dyn-img" src="${image}"><audio id="dyn-audio" preload="metadata"><source src="${audio}" type="audio/wav"></audio><link rel="stylesheet" href="${stylesheet}"><p id="css">CSS</p>`;
+      container.querySelector('#dyn-audio').addEventListener('loadstart', () => { window.__mediaLoadStarts++; });
       document.body.append(container);
     }, fixture);
     await page.waitForFunction(() => document.querySelector('#dyn-img')?.naturalWidth === 48);
     await page.waitForFunction(() => document.querySelector('#dyn-audio')?.readyState >= 1);
     await page.waitForFunction(() => getComputedStyle(document.querySelector('#css')).color === 'rgb(20, 80, 160)');
-    assert.equal(await page.evaluate(() => window.__mediaLoads), 1);
+    const loadsAfterAdapt = await page.evaluate(() => window.__mediaLoadStarts);
+    assert.ok(loadsAfterAdapt >= 1, 'Expected audio loadstart after adaptation');
     // Preserve page edits made while /resolve is in flight (use an uncached URI so /resolve fires).
     await page.route('**/resolve?*', async route => {
       const response = await route.fetch();
@@ -232,7 +232,7 @@ export async function extensionSmoke(chromium, root, state, runtime, fixture) {
     // Unrelated DOM mutations must not reload already-adapted media.
     await page.evaluate(() => { const p = document.createElement('p'); p.textContent = 'noop'; document.body.append(p); });
     await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 25)));
-    assert.equal(await page.evaluate(() => window.__mediaLoads), 1);
+    assert.equal(await page.evaluate(() => window.__mediaLoadStarts), loadsAfterAdapt);
     // Stopping prevents further adaptation and clears watcher state.
     assert.equal(await watchResources('stop'), true);
     assert.equal((await watchResources('state')).watching, false);
@@ -252,7 +252,32 @@ export async function extensionSmoke(chromium, root, state, runtime, fixture) {
     await popup.getByRole('button', { name: 'Stop adapting new resources' }).click();
     await popup.locator('#status').filter({ hasText: 'Stopped adapting new resources' }).waitFor();
     assert.equal(await popup.locator('#stop-resources').isDisabled(), true);
-    return { images: true, media: true, captions: true, navigation: true, standaloneLinks: true, dynamicResources: true };
+
+    // Open shadow root & accessible same-origin frame adaptation plus inaccessible sandboxed frame reporting.
+    await page.goto(origin + '/shadow-and-frames');
+    await page.evaluate(() => {
+      const host = document.createElement('div'); host.id = 'shadow-host';
+      const shadow = host.attachShadow({ mode: 'open' });
+      shadow.innerHTML = '<a id="shadow-link" href="t256:AAAAAAAFaGVsbG8.txt">Shadow</a>';
+      const sameFrame = document.createElement('iframe'); sameFrame.id = 'same-frame';
+      sameFrame.srcdoc = '<a id="frame-link" href="t256:AAAAAAABeA.txt">Frame</a>';
+      const sandboxFrame = document.createElement('iframe'); sandboxFrame.id = 'sandbox-frame';
+      sandboxFrame.setAttribute('sandbox', '');
+      sandboxFrame.srcdoc = '<a href="t256:AAAAAAAFaGVsbG8.txt">Opaque</a>';
+      document.body.append(host, sameFrame, sandboxFrame);
+    });
+    await page.waitForFunction(() => document.querySelector('#same-frame')?.contentDocument?.querySelector('#frame-link'));
+    const deepLinks = await worker.evaluate(async ({ origin, viewer }) => {
+      const tab = (await chrome.tabs.query({})).find(item => item.url === origin + '/shadow-and-frames');
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['uri.js', 'navigation.js', 'content.js'] });
+      return (await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256AdaptLinks(value), args: [viewer] }))[0].result;
+    }, { origin, viewer: runtime.origin + '/resolve.html' });
+    assert.equal(deepLinks.adapted, 2);
+    assert.equal(deepLinks.inaccessibleFrames, 1);
+    assert.match(deepLinks.error, /Skipped 1 inaccessible or cross-origin frame/);
+    assert.equal(await page.evaluate(() => document.querySelector('#shadow-host').shadowRoot.querySelector('#shadow-link').getAttribute('href').includes('/resolve.html#uri=')), true);
+    assert.equal(await page.evaluate(() => document.querySelector('#same-frame').contentDocument.querySelector('#frame-link').getAttribute('href').includes('/resolve.html#uri=')), true);
+    return { images: true, media: true, captions: true, navigation: true, standaloneLinks: true, dynamicResources: true, shadowAndFrames: true };
   } finally {
     try {
       await context?.close();

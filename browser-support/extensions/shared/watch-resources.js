@@ -12,28 +12,48 @@ globalThis.t256WatchResources = rawBase => {
   const controller = new AbortController();
   const adapter = globalThis.t256CreateResourceAdapter(base, { signal: controller.signal });
   const roots = new Set();
+  const observedRoots = new WeakSet();
   const inFlight = new WeakSet();
   const loadedMediaSignatures = new WeakMap();
-  let timer, running = false, stopped = false, adapted = 0, failed = 0, lastError;
+  let timer, running = false, stopped = false, adapted = 0, failed = 0, inaccessibleFrames = 0, lastError;
 
   // Never expose the helper bearer capability URL in summary state.
-  const summary = () => ({ watching: !stopped, adapted, failed, ...(lastError ? { error: lastError } : {}) });
+  const summary = () => ({ watching: !stopped, adapted, failed, ...(inaccessibleFrames ? { inaccessibleFrames } : {}), ...(lastError ? { error: lastError } : {}) });
   const mediaSignature = element => {
     const sources = [...element.querySelectorAll('source[src]')].map(s => s.getAttribute('src') ?? '').join('\0');
     return `${element.getAttribute('src') ?? ''}\0${sources}`;
   };
+  const observeRoot = root => {
+    if (!root || observedRoots.has(root)) return;
+    observedRoots.add(root);
+    try { observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'srcset', 'href', 'poster'] }); }
+    catch { /* Detached or inaccessible root. */ }
+  };
   const schedule = () => { if (!stopped && !running && timer === undefined) timer = setTimeout(process, 0); };
   const enqueue = node => {
-    if (stopped || !node?.isConnected || ![1, 9].includes(node.nodeType) || roots.has(document)) return;
+    if (stopped || !node?.isConnected || ![1, 9, 11].includes(node.nodeType) || roots.has(document)) return;
     roots.add(node);
     if (roots.size > 256) { roots.clear(); roots.add(document); }
     schedule();
   };
   const candidatesFrom = root => {
     const list = [];
-    if (root.nodeType === 1 && root.matches?.(globalThis.t256ResourceSelector)) list.push(root);
-    if (typeof root.querySelectorAll === 'function') {
-      for (const element of root.querySelectorAll(globalThis.t256ResourceSelector)) list.push(element);
+    const seen = new Set();
+    const add = el => { if (!seen.has(el)) { seen.add(el); list.push(el); } };
+    if (root.nodeType === 1 && root.matches?.(globalThis.t256ResourceSelector)) add(root);
+    const subRoots = typeof globalThis.t256CollectRoots === 'function'
+      ? globalThis.t256CollectRoots(root, {
+        onInaccessibleFrame: () => {
+          inaccessibleFrames++;
+          lastError = `Skipped ${inaccessibleFrames} inaccessible or cross-origin frame(s)`;
+        },
+      })
+      : [root];
+    for (const sub of subRoots) {
+      if (sub !== root) observeRoot(sub);
+      if (typeof sub.querySelectorAll === 'function') {
+        for (const element of sub.querySelectorAll(globalThis.t256ResourceSelector)) add(element);
+      }
     }
     return list;
   };
@@ -115,7 +135,7 @@ globalThis.t256WatchResources = rawBase => {
   };
   const leave = () => globalThis.t256StopResources();
   const state = globalThis.t256ResourceWatch = { summary, stop };
-  observer.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'srcset', 'href', 'poster'] });
+  observeRoot(document);
   window.addEventListener('pagehide', leave);
   enqueue(document);
   return state.summary();

@@ -9,3 +9,17 @@ globalThis.t256ViewerUrl = (destination, value) => {
   url.hash = `uri=${encodeURIComponent(uri)}`;
   return url.href;
 };
+globalThis.t256ValidateTabUrl = rawUrl => {
+  if (!rawUrl || typeof rawUrl !== 'string') throw new Error('Protected browser page cannot be modified by extensions');
+  let parsed;
+  try { parsed = new URL(rawUrl); }
+  catch { throw new Error('Protected browser page cannot be modified by extensions'); }
+  const protectedSchemes = new Set(['chrome:', 'edge:', 'brave:', 'opera:', 'about:', 'view-source:', 'devtools:', 'chrome-extension:', 'moz-extension:', 'safari-web-extension:']);
+  if (protectedSchemes.has(parsed.protocol)) throw new Error('Protected browser page cannot be modified by extensions');
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('Use this on an HTTP(S) page');
+  const host = parsed.hostname.toLowerCase();
+  if (host === 'chromewebstore.google.com' || host === 'addons.mozilla.org' || (host === 'chrome.google.com' && parsed.pathname.startsWith('/webstore'))) {
+    throw new Error('Protected browser page cannot be modified by extensions');
+  }
+  return parsed.origin;
+};

@@ -6,16 +6,46 @@ globalThis.t256AdaptAnchor = (element, destination) => {
   element.relList.add('noopener', 'noreferrer');
   return true;
 };
+globalThis.t256CollectRoots = (root, { onInaccessibleFrame } = {}) => {
+  const roots = [];
+  const visited = new Set();
+  const queue = [root];
+  while (queue.length) {
+    const current = queue.shift();
+    if (!current || visited.has(current)) continue;
+    visited.add(current);
+    roots.push(current);
+    if (typeof current.querySelectorAll !== 'function') continue;
+    for (const element of current.querySelectorAll('*')) {
+      if (element.shadowRoot && !visited.has(element.shadowRoot)) queue.push(element.shadowRoot);
+      if (element.tagName === 'IFRAME' || element.tagName === 'FRAME') {
+        let frameDoc = null;
+        try { frameDoc = element.contentDocument; }
+        catch { frameDoc = null; }
+        if (frameDoc && frameDoc.documentElement) {
+          if (!visited.has(frameDoc)) queue.push(frameDoc);
+        } else {
+          onInaccessibleFrame?.(element);
+        }
+      }
+    }
+  }
+  return roots;
+};
 globalThis.t256AdaptLinks = destination => {
   // Validate the destination even if this page has no matching links.
   globalThis.t256ViewerUrl(destination, 't256:AAAAAAAA');
-  const failures = new Set(); let adapted = 0;
-  for (const element of document.querySelectorAll('a[href]')) {
-    try {
-      if (globalThis.t256AdaptAnchor(element, destination)) adapted++;
-    } catch (error) { failures.add(error.message); }
+  const failures = new Set(); let adapted = 0; let inaccessibleFrames = 0;
+  for (const root of globalThis.t256CollectRoots(document, { onInaccessibleFrame: () => { inaccessibleFrames++; } })) {
+    for (const element of root.querySelectorAll('a[href]')) {
+      try {
+        if (globalThis.t256AdaptAnchor(element, destination)) adapted++;
+      } catch (error) { failures.add(error.message); }
+    }
   }
-  return failures.size ? { adapted, error: [...failures].join('\n') } : { adapted };
+  if (inaccessibleFrames) failures.add(`Skipped ${inaccessibleFrames} inaccessible or cross-origin frame(s)`);
+  const result = { adapted, ...(inaccessibleFrames ? { inaccessibleFrames } : {}) };
+  return failures.size ? { ...result, error: [...failures].join('\n') } : result;
 };
 globalThis.t256ValidateConnection = base => {
   const connection = new URL(base);
@@ -32,7 +62,16 @@ globalThis.t256CreateResourceAdapter = (rawBase, { signal } = {}) => {
     signal?.throwIfAborted();
     const timeout = AbortSignal.timeout(20000);
     const combined = signal && typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, timeout]) : (signal ?? timeout);
-    const response = await fetch(`${base}/resolve?uri=${encodeURIComponent(value)}`, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: combined });
+    let response;
+    try {
+      response = await fetch(`${base}/resolve?uri=${encodeURIComponent(value)}`, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: combined });
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      if (error?.name === 'TypeError') {
+        throw new Error('Could not reach the local desktop helper; check that it is running, page CSP allows 127.0.0.1, and local-network access is permitted');
+      }
+      throw error;
+    }
     if (!response.ok) {
       const details = await response.json().catch(() => ({}));
       const summary = typeof details?.error === 'string' ? details.error : `Provider access or retrieval failed (HTTP ${response.status})`;
@@ -122,11 +161,27 @@ globalThis.t256AdaptPage = async base => {
   const failures = new Set();
   const media = new Set();
   let adapted = 0;
+  let inaccessibleFrames = 0;
+  const onCsp = event => {
+    const blocked = String(event?.blockedURI ?? '');
+    if (!blocked || blocked.includes('127.0.0.1') || blocked === 'inline') {
+      failures.add('Blocked by page Content Security Policy');
+    }
+  };
+  document.addEventListener?.('securitypolicyviolation', onCsp);
   const adapter = globalThis.t256CreateResourceAdapter(base);
-  for (const element of document.querySelectorAll(globalThis.t256ResourceSelector)) {
-    adapted += await adapter.adaptElement(element, { media, onError: error => failures.add(error.message) });
+  try {
+    for (const root of globalThis.t256CollectRoots(document, { onInaccessibleFrame: () => { inaccessibleFrames++; } })) {
+      for (const element of root.querySelectorAll(globalThis.t256ResourceSelector)) {
+        adapted += await adapter.adaptElement(element, { media, onError: error => failures.add(error.message) });
+      }
+    }
+    for (const element of media) element.load();
+  } finally {
+    document.removeEventListener?.('securitypolicyviolation', onCsp);
+    adapter.clear();
   }
-  for (const element of media) element.load();
-  adapter.clear();
-  return failures.size ? { adapted, error: [...failures].join('\n') } : { adapted };
+  if (inaccessibleFrames) failures.add(`Skipped ${inaccessibleFrames} inaccessible or cross-origin frame(s)`);
+  const result = { adapted, ...(inaccessibleFrames ? { inaccessibleFrames } : {}) };
+  return failures.size ? { ...result, error: [...failures].join('\n') } : result;
 };

@@ -193,5 +193,9 @@
   "No enabled content providers are configured": "Nenhum provedor de conteúdo habilitado está configurado",
   "Browser launch was blocked or no default browser is available": "A abertura do navegador foi bloqueada ou não há navegador padrão disponível",
   "Helper connection expired; restart or reopen from helper settings": "A conexão com o auxiliar expirou; reinicie ou reabra a partir das configurações do auxiliar",
-  "Unsupported launch destination": "Destino de abertura não suportado"
+  "Unsupported launch destination": "Destino de abertura não suportado",
+  "Protected browser page cannot be modified by extensions": "Páginas protegidas do navegador não podem ser modificadas por extensões",
+  "Extension cannot access this page; check site permissions or page restrictions": "A extensão não pode acessar esta página; verifique as permissões do site ou restrições da página",
+  "Blocked by page Content Security Policy": "Bloqueado pela Política de Segurança de Conteúdo (CSP) da página",
+  "Could not reach the local desktop helper; check that it is running, page CSP allows 127.0.0.1, and local-network access is permitted": "Não foi possível alcançar o auxiliar local de desktop; verifique se ele está em execução, se a CSP da página permite 127.0.0.1 e se o acesso à rede local está permitido"
 }

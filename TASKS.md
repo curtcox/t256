@@ -28,8 +28,9 @@ Migrated from [256t.org/browser-support](https://github.com/curtcox/256t.org/tre
   Added watch-resources.js and shared t256CreateResourceAdapter in content.js with popup start/stop controls, i18n keys (en/zh_CN/pt_BR), AbortController teardown, in-flight page-edit preservation, deduplicated media.load(), unit and Chromium extension-smoke tests; 22/22 Node and 52/52 Python tests pass.
 - [ ] Add optional per-site adaptation persistence with explicit site permissions and disable control ^ext-site-persistence after:ext-watch-resources needs:js,tests #extension
   Opt-in only; current link watching remains confined to the active document until granted.
-- [/] Define and implement frame and open-shadow-root coverage plus failure reporting ^ext-frames-shadow after:ext-watch-links needs:js,tests #extension who:claude
+- [x] Define and implement frame and open-shadow-root coverage plus failure reporting ^ext-frames-shadow after:ext-watch-links needs:js,tests #extension who:claude done:2026-12-16
   Report inaccessible frames, protected browser pages, restrictive CSP and local-network permission failures; keep link-only adaptation free of local provider grants.
+  Added t256CollectRoots for open shadow roots and accessible same-origin frames across content.js/watch-links.js/watch-resources.js, protected-page validation in navigation.js/popup.js, CSP/local-network failure reporting, zh-Hans/pt-BR translations, unit and Chromium extension-smoke tests; 23/23 Node and 52/52 Python tests pass.
 - [ ] Connect page-resource adaptation to the loader and gateway for ordered scripts and modules ^ext-loader-scripts after:ext-watch-resources needs:js,tests #extension
   Scripts need ordered loading, explicit module dependency maps and CSP handling beyond link rewriting; verify execution order and bytes before use.
 - [ ] Document capability boundaries for module workers, computed dynamic imports and SVG-internal dependencies ^ext-advanced-resources after:ext-loader-scripts needs:docs #extension

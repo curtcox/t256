@@ -272,3 +272,73 @@ test('dynamic resource watcher rejects bad connections, hides bearer capability 
   assert.equal(img.getAttribute('src'), 't256:AAAAAAAFaGVsbG8.png');
   assert.equal(context.t256StopResources(), false);
 });
+
+test('open shadow roots, accessible frames and failure reporting work without provider grants for links', async () => {
+  const destination = await mkdtemp(path.join(tmpdir(), 't256-ext-frames-'));
+  try {
+    execFileSync(process.env.T256_PYTHON ?? 'python3', [fileURLToPath(new URL('../build_extensions.py', import.meta.url)), '--output', destination]);
+    const uriScript = await readFile(path.join(destination, 'chromium/uri.js'), 'utf8');
+    const navScript = await readFile(path.join(destination, 'chromium/navigation.js'), 'utf8');
+    const contentScript = await readFile(path.join(destination, 'chromium/content.js'), 'utf8');
+    const makeAnchor = href => {
+      const rel = new Set();
+      return {
+        nodeType: 1, tagName: 'A', isConnected: true, href,
+        relList: { add: (...items) => items.forEach(i => rel.add(i)) },
+        getAttribute: k => (k === 'href' ? href : null),
+      };
+    };
+    const shadowLink = makeAnchor('t256:AAAAAAAFaGVsbG8.txt');
+    const frameLink = makeAnchor('t256:AAAAAAABeA.txt');
+    const shadowRoot = { querySelectorAll: sel => (sel === 'a[href]' ? [shadowLink] : []) };
+    const sameOriginDoc = { documentElement: {}, querySelectorAll: sel => (sel === 'a[href]' ? [frameLink] : []) };
+    const shadowHost = { tagName: 'DIV', shadowRoot };
+    const accessibleFrame = { tagName: 'IFRAME', contentDocument: sameOriginDoc };
+    const crossOriginFrame = { tagName: 'IFRAME', get contentDocument() { throw new Error('SecurityError'); } };
+    const sandboxedFrame = { tagName: 'IFRAME', contentDocument: null };
+    const doc = {
+      querySelectorAll: sel => {
+        if (sel === '*') return [shadowHost, accessibleFrame, crossOriginFrame, sandboxedFrame];
+        if (sel === 'a[href]') return [];
+        return [];
+      },
+    };
+    let fetches = 0;
+    const context = vm.createContext({
+      URL, AbortSignal, atob, btoa, Uint8Array,
+      document: doc,
+      fetch: async () => { fetches++; throw new TypeError('Failed to fetch'); },
+    });
+    vm.runInContext(uriScript, context);
+    vm.runInContext(navScript, context);
+    vm.runInContext(contentScript, context);
+    const linkResult = context.t256AdaptLinks('https://viewer.example/resolve.html');
+    assert.equal(linkResult.adapted, 2);
+    assert.equal(linkResult.inaccessibleFrames, 2);
+    assert.match(linkResult.error, /Skipped 2 inaccessible or cross-origin frame/);
+    assert.equal(fetches, 0);
+    assert.match(shadowLink.href, /^https:\/\/viewer\.example\/resolve\.html#uri=/);
+    assert.match(frameLink.href, /^https:\/\/viewer\.example\/resolve\.html#uri=/);
+    // Protected browser pages vs ordinary HTTP(S) pages.
+    for (const protectedUrl of ['chrome://settings', 'edge://extensions', 'about:blank', 'moz-extension://uuid/popup.html', 'https://chromewebstore.google.com/detail/x', 'https://addons.mozilla.org/en-US/firefox/']) {
+      assert.throws(() => context.t256ValidateTabUrl(protectedUrl), /Protected browser page/);
+    }
+    assert.throws(() => context.t256ValidateTabUrl('file:///tmp/test.html'), /HTTP\(S\) page/);
+    assert.equal(context.t256ValidateTabUrl('https://example.org/page'), 'https://example.org');
+    // Local-network / CSP TypeError produces an actionable message.
+    const imgEl = {
+      nodeType: 1, tagName: 'IMG', isConnected: true,
+      getAttribute: k => (k === 'src' ? 't256:AAAAAAAFaGVsbG8.png' : null),
+      setAttribute: () => {},
+      closest: () => null,
+    };
+    const errDoc = {
+      addEventListener: () => {}, removeEventListener: () => {},
+      querySelectorAll: sel => (sel === '*' ? [] : [imgEl]),
+    };
+    context.document = errDoc;
+    const netResult = await context.t256AdaptPage('http://127.0.0.1:25600/s/test-token');
+    assert.equal(netResult.adapted, 0);
+    assert.match(netResult.error, /local-network access is permitted/);
+  } finally { await rm(destination, { recursive: true, force: true }); }
+});

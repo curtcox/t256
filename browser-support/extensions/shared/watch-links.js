@@ -9,11 +9,18 @@ globalThis.t256WatchLinks = destination => {
   globalThis.t256ViewerUrl(destination, 't256:AAAAAAAA');
   globalThis.t256StopLinks();
   const roots = new Set();
-  let cursor, timer, stopped = false, adapted = 0, invalid = 0, lastError;
-  const summary = () => ({ watching: !stopped, viewer: destination, adapted, invalid, ...(lastError ? { error: lastError } : {}) });
+  const observedRoots = new WeakSet();
+  let cursor, timer, stopped = false, adapted = 0, invalid = 0, inaccessibleFrames = 0, lastError;
+  const summary = () => ({ watching: !stopped, viewer: destination, adapted, invalid, ...(inaccessibleFrames ? { inaccessibleFrames } : {}), ...(lastError ? { error: lastError } : {}) });
   const schedule = () => { if (!stopped && timer === undefined) timer = setTimeout(process, 0); };
+  const observeRoot = root => {
+    if (!root || observedRoots.has(root)) return;
+    observedRoots.add(root);
+    try { observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['href'] }); }
+    catch { /* Detached or inaccessible root. */ }
+  };
   const enqueue = node => {
-    if (!node.isConnected || ![1, 9].includes(node.nodeType) || roots.has(document)) return;
+    if (!node?.isConnected || ![1, 9, 11].includes(node.nodeType) || roots.has(document)) return;
     roots.add(node);
     // Collapse a burst of additions to one scan instead of retaining many roots.
     if (roots.size > 256) { roots.clear(); roots.add(document); }
@@ -32,9 +39,26 @@ globalThis.t256WatchLinks = destination => {
       }
       if (!cursor.walker.root.isConnected) { cursor = undefined; continue; }
       const node = cursor.node;
-      if (node.isConnected && node.tagName === 'A') {
-        try { if (globalThis.t256AdaptAnchor(node, destination)) adapted++; }
-        catch (error) { invalid++; lastError = error.message; }
+      if (node.isConnected) {
+        if (node.shadowRoot && !observedRoots.has(node.shadowRoot)) {
+          observeRoot(node.shadowRoot);
+          enqueue(node.shadowRoot);
+        }
+        if (node.tagName === 'IFRAME' || node.tagName === 'FRAME') {
+          let frameDoc = null;
+          try { frameDoc = node.contentDocument; }
+          catch { frameDoc = null; }
+          if (frameDoc?.documentElement) {
+            if (!observedRoots.has(frameDoc)) { observeRoot(frameDoc); enqueue(frameDoc); }
+          } else {
+            inaccessibleFrames++;
+            lastError = `Skipped ${inaccessibleFrames} inaccessible or cross-origin frame(s)`;
+          }
+        }
+        if (node.tagName === 'A') {
+          try { if (globalThis.t256AdaptAnchor(node, destination)) adapted++; }
+          catch (error) { invalid++; lastError = error.message; }
+        }
       }
       cursor.node = cursor.walker.nextNode();
       if (!cursor.node) cursor = undefined;
@@ -61,7 +85,7 @@ globalThis.t256WatchLinks = destination => {
   };
   const leave = () => globalThis.t256StopLinks();
   const state = globalThis.t256LinkWatch = { summary, stop };
-  observer.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['href'] });
+  observeRoot(document);
   window.addEventListener('pagehide', leave);
   enqueue(document);
   return state.summary();

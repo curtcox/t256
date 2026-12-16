@@ -492,8 +492,13 @@ alone. Leaving the page stops watching, including navigation through the browser
 back/forward cache; returning requires enabling it again. Starting it again
 replaces the previous watcher. A changed viewer applies to subsequently processed
 `t256:` links; already rewritten viewer links retain their existing destination.
-This option covers the top document's HTML anchors. Frames, shadow roots and
-dynamic images/scripts/media remain separate plan items.
+This option covers the top document, open shadow roots and accessible same-origin
+frames. Inaccessible cross-origin or sandboxed frames, protected browser pages,
+restrictive CSP and local-network permission failures are reported explicitly;
+closed shadow roots remain inaccessible by platform design. Link-only adaptation
+continues to work without granting local provider access. Dynamic resource
+adaptation is also available via **Keep adapting resources on this page** /
+**Stop adapting new resources** (with a granted helper connection).
 
 “Adapt images, media, and links” handles current images (including `srcset` and
 picture sources), audio/video sources, posters, caption tracks, stylesheets, and

@@ -36,20 +36,23 @@ document.querySelector('#browser-open').addEventListener('click', () => action(a
   const viewer = document.querySelector('#viewer').value.trim();
   await api.tabs.create({ url: globalThis.t256ViewerUrl(viewer, uri) });
 }, false));
+async function executeInTab(tab, spec) {
+  try { return await api.scripting.executeScript({ target: { tabId: tab.id }, ...spec }); }
+  catch { throw new Error('Extension cannot access this page; check site permissions or page restrictions'); }
+}
 document.querySelector('#adapt-links').addEventListener('click', () => action(async () => {
-  const [tab] = await api.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.url || !/^https?:/.test(tab.url)) throw new Error('Use this on an HTTP(S) page');
+  const tab = await watchTab();
   const viewer = document.querySelector('#viewer').value.trim();
   globalThis.t256ViewerUrl(viewer, 't256:AAAAAAAA');
-  await api.scripting.executeScript({ target: { tabId: tab.id }, files: ['uri.js', 'navigation.js', 'content.js'] });
-  const results = await api.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256AdaptLinks(value), args: [viewer] });
+  await executeInTab(tab, { files: ['uri.js', 'navigation.js', 'content.js'] });
+  const results = await executeInTab(tab, { func: value => globalThis.t256AdaptLinks(value), args: [viewer] });
   const result = results[0]?.result;
   if (result?.error) throw new Error(`${msg('adaptedLinks', `Adapted ${result.adapted} links.`, result.adapted)}\n${result.error}`);
   return msg('adaptedLinksNoAccess', `Adapted ${result?.adapted ?? 0} links. No provider access needed.`, result?.adapted ?? 0);
 }, false));
 async function watchTab() {
   const [tab] = await api.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.url || !/^https?:/.test(tab.url)) throw new Error('Use this on an HTTP(S) page');
+  globalThis.t256ValidateTabUrl(tab?.url);
   return tab;
 }
 async function refreshWatch() {
@@ -81,22 +84,22 @@ document.querySelector('#watch-links').addEventListener('click', () => action(as
   const tab = await watchTab();
   const viewer = document.querySelector('#viewer').value.trim();
   globalThis.t256ViewerUrl(viewer, 't256:AAAAAAAA');
-  await api.scripting.executeScript({ target: { tabId: tab.id }, files: ['uri.js', 'navigation.js', 'content.js', 'watch-links.js'] });
-  await api.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256WatchLinks(value), args: [viewer] });
+  await executeInTab(tab, { files: ['uri.js', 'navigation.js', 'content.js', 'watch-links.js'] });
+  await executeInTab(tab, { func: value => globalThis.t256WatchLinks(value), args: [viewer] });
   document.querySelector('#stop-links').disabled = false;
   return msg('watchStarted', 'Adapting new and changed links on this page. No provider access needed.');
 }, false));
 document.querySelector('#stop-links').addEventListener('click', () => action(async () => {
   const tab = await watchTab();
-  await api.scripting.executeScript({ target: { tabId: tab.id }, func: () => globalThis.t256StopLinks?.() ?? false });
+  await executeInTab(tab, { func: () => globalThis.t256StopLinks?.() ?? false });
   document.querySelector('#stop-links').disabled = true;
   return msg('watchStopped', 'Stopped adapting new links. Existing adapted links stay in place.');
 }, false));
 document.querySelector('#adapt').addEventListener('click', () => action(async () => {
   const tab = await watchTab();
   const base = await connectionBase(tab);
-  await api.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
-  const results = await api.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256AdaptPage(value), args: [base] });
+  await executeInTab(tab, { files: ['content.js'] });
+  const results = await executeInTab(tab, { func: value => globalThis.t256AdaptPage(value), args: [base] });
   const result = results[0]?.result;
   if (result?.error) throw new Error(`${msg('adaptedResources', `Adapted ${result.adapted} resource references.`, result.adapted)}\n${result.error}`);
   return msg('adaptedResources', `Adapted ${result?.adapted ?? 0} resource references.`, result?.adapted ?? 0);
@@ -112,14 +115,14 @@ async function connectionBase(tab) {
 document.querySelector('#watch-resources').addEventListener('click', () => action(async () => {
   const tab = await watchTab();
   const base = await connectionBase(tab);
-  await api.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js', 'watch-resources.js'] });
-  await api.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256WatchResources(value), args: [base] });
+  await executeInTab(tab, { files: ['content.js', 'watch-resources.js'] });
+  await executeInTab(tab, { func: value => globalThis.t256WatchResources(value), args: [base] });
   document.querySelector('#stop-resources').disabled = false;
   return msg('watchResourcesStarted', 'Adapting new and changed resources on this page.');
 }));
 document.querySelector('#stop-resources').addEventListener('click', () => action(async () => {
   const tab = await watchTab();
-  await api.scripting.executeScript({ target: { tabId: tab.id }, func: () => globalThis.t256StopResources?.() ?? false });
+  await executeInTab(tab, { func: () => globalThis.t256StopResources?.() ?? false });
   document.querySelector('#stop-resources').disabled = true;
   return msg('watchResourcesStopped', 'Stopped adapting new resources. Existing adapted resources stay in place.');
 }, false));
