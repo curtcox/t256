@@ -38,7 +38,7 @@ Migrated from [256t.org/browser-support](https://github.com/curtcox/256t.org/tre
 - [x] Document capability boundaries for module workers, computed dynamic imports and SVG-internal dependencies ^ext-advanced-resources after:ext-loader-scripts needs:docs #extension who:claude done:2026-12-16
   Track these as separate future capability work rather than claiming transparent script or fetch('t256:…') support.
   Documented capability boundaries table in browser-support/README.md covering ordered classic scripts, static ES module graphs, classic workers, and future work boundaries for module workers, computed dynamic import(), SVG-internal references and transparent fetch('t256:…').
-- [ ] Design and implement Safari containing-app messaging alongside manual connection URL ^ext-safari-app after:ext-build needs:docs,shell #extension #safari
+- [/] Design and implement Safari containing-app messaging alongside manual connection URL ^ext-safari-app after:ext-build needs:docs,shell #extension #safari who:claude
   Retain the manual connection URL option; do not assume Python native-host registration or an omnibox API on Safari.
 - [ ] Validate Firefox extension installation, Mozilla signing and installed keyword behavior ^ext-validate-firefox after:ext-build,ext-keyword who:curt needs:manual-test,release #extension #firefox
   Verify signed package, native messaging, omnibox keyword, private windows and revoked grants in installed Firefox.
