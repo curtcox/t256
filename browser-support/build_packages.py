@@ -116,14 +116,14 @@ def write_targz(stage_dir, destination, prefix):
                 archive.add(path, arcname=rel)
 
 
-def build(destination, targets=("macos", "linux", "windows"), python_runtime=None):
+def build(destination, targets=("macos", "linux", "windows"), python_runtime=None, name_suffix=None):
     root = Path(__file__).resolve().parents[1]
     destination = Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
     created = []
     for target in targets:
-        prefix = f"t256-helper-{target}"
-        stage = destination / f".stage-{target}"
+        prefix = f"t256-helper-{name_suffix}" if name_suffix and len(targets) == 1 else f"t256-helper-{target}"
+        stage = destination / f".stage-{prefix}"
         try:
             stage_bundle(root, stage, target, python_runtime=python_runtime)
             if target == "linux":
@@ -146,5 +146,6 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parent / "dist/packages")
     parser.add_argument("--target", choices=["macos", "linux", "windows"], action="append", help="Build only the specified platform bundle(s)")
     parser.add_argument("--python-runtime", type=Path, help="Optional relocatable Python runtime directory to embed under runtime/")
+    parser.add_argument("--name-suffix", help="Optional archive name suffix when building a single target (e.g. macos-arm64)")
     args = parser.parse_args()
-    build(args.output, targets=tuple(args.target) if args.target else ("macos", "linux", "windows"), python_runtime=args.python_runtime)
+    build(args.output, targets=tuple(args.target) if args.target else ("macos", "linux", "windows"), python_runtime=args.python_runtime, name_suffix=args.name_suffix)

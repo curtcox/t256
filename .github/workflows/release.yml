@@ -1,0 +1,138 @@
+name: Release packages
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version string (e.g. 0.1.0)'
+        required: false
+        default: '0.1.0'
+
+permissions:
+  contents: read
+
+jobs:
+  bundles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git init --object-format=sha256
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth 1 origin "${GITHUB_SHA}" || git fetch --depth 1 origin "${GITHUB_REF}"
+          git checkout --detach FETCH_HEAD
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build extensions and source distribution
+        run: |
+          python browser-support/build_extensions.py
+          python browser-support/build_distribution.py
+      - name: Build checksum-verified embedded-runtime platform bundles
+        run: |
+          for pair in \
+            "macos-arm64:macos" \
+            "macos-x64:macos" \
+            "linux-x64:linux" \
+            "linux-arm64:linux" \
+            "windows-x64:windows"; do
+            arch="${pair%%:*}"
+            os="${pair##*:}"
+            runtime="$(python browser-support/fetch_runtime.py "$arch" --output browser-support/dist/runtimes)"
+            python browser-support/build_packages.py --target "$os" --name-suffix "$arch" --python-runtime "$runtime" --output browser-support/dist/release
+          done
+          cp browser-support/dist/t256-desktop.zip browser-support/dist/release/
+          cp browser-support/dist/extensions/*.zip browser-support/dist/release/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-bundles
+          path: browser-support/dist/release/*
+
+  macos-app:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git init --object-format=sha256
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth 1 origin "${GITHUB_SHA}" || git fetch --depth 1 origin "${GITHUB_REF}"
+          git checkout --detach FETCH_HEAD
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build native macOS app and DMG with embedded arm64 Python
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then VERSION="${{ inputs.version }}"; fi
+          runtime="$(python3 browser-support/fetch_runtime.py macos-arm64 --output browser-support/dist/runtimes)"
+          ./browser-support/build_macos_app.sh --output browser-support/dist/macos --version "$VERSION" --python-runtime "$runtime"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos-dmg
+          path: browser-support/dist/macos/*.dmg
+
+  windows-installer:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git init --object-format=sha256
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth 1 origin "${GITHUB_SHA}" || git fetch --depth 1 origin "${GITHUB_REF}"
+          git checkout --detach FETCH_HEAD
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build per-user Windows Inno Setup installer with embedded x64 Python
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then VERSION="${{ inputs.version }}"; fi
+          runtime="$(python browser-support/fetch_runtime.py windows-x64 --output browser-support/dist/runtimes)"
+          python browser-support/build_windows_installer.py --output browser-support/dist/windows --version "$VERSION" --python-runtime "$runtime"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows-setup
+          path: browser-support/dist/windows/*.exe
+
+  publish:
+    needs: [bundles, macos-app, windows-installer]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: t256-release-complete
+          path: release-assets/*
+      - name: Publish GitHub Release for tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" release-assets/* \
+            --title "t256 ${GITHUB_REF_NAME}" \
+            --generate-notes

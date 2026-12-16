@@ -314,5 +314,41 @@ class DesktopTests(unittest.TestCase):
             signed_iss = build_windows(out / "signed", version="0.2.0", sign_command="signtool sign $f", stage_only=True)
             self.assertIn("SignTool=t256sign", signed_iss.read_text(encoding="utf-8"))
 
+    def test_runtime_manifest_and_checksum_verified_extraction(self):
+        import hashlib, io, tarfile
+        from fetch_runtime import fetch_runtime, load_manifest, safe_extract_tar
+        manifest = load_manifest()
+        self.assertEqual(set(manifest["targets"]), {"macos-arm64", "macos-x64", "linux-x64", "linux-arm64", "windows-x64"})
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            # Build a clean fake runtime tar.gz and a matching temporary manifest.
+            good_tar = root / "runtime.tar.gz"
+            with tarfile.open(good_tar, "w:gz") as tf:
+                info = tarfile.TarInfo("python/bin/python3")
+                payload = b"#!/bin/sh\necho fake-python\n"
+                info.size = len(payload); info.mode = 0o755
+                tf.addfile(info, io.BytesIO(payload))
+            digest = hashlib.sha256(good_tar.read_bytes()).hexdigest()
+            test_manifest = root / "runtimes.json"
+            test_manifest.write_text(json.dumps({
+                "targets": {"linux-x64": {"platform": "linux", "filename": "runtime.tar.gz", "url": "https://example.org/runtime.tar.gz", "sha256": digest}}
+            }), encoding="utf-8")
+            extracted = fetch_runtime("linux-x64", root / "out", manifest_path=test_manifest, local_archive=good_tar)
+            self.assertTrue((extracted / "bin/python3").is_file())
+            # Mismatched SHA-256 is rejected before extraction.
+            bad_manifest = root / "bad.json"
+            bad_manifest.write_text(json.dumps({
+                "targets": {"linux-x64": {"platform": "linux", "filename": "runtime.tar.gz", "url": "https://example.org/runtime.tar.gz", "sha256": "0" * 64}}
+            }), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                fetch_runtime("linux-x64", root / "out-bad", manifest_path=bad_manifest, local_archive=good_tar)
+            # Path traversal inside archive is rejected.
+            evil_tar = root / "evil.tar.gz"
+            with tarfile.open(evil_tar, "w:gz") as tf:
+                info = tarfile.TarInfo("../escape.txt"); info.size = 3
+                tf.addfile(info, io.BytesIO(b"bad"))
+            with self.assertRaises(ValueError):
+                safe_extract_tar(evil_tar, root / "evil-out")
+
 
 if __name__ == "__main__": unittest.main()
