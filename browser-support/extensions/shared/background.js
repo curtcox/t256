@@ -55,8 +55,10 @@ if (api.omnibox) {
   });
 }
 api.runtime.onMessage.addListener((message, sender, reply) => {
-  // Only extension UI can launch the helper or ask for website connections.
-  if (sender.id !== api.runtime.id || sender.tab) return false;
+  // Only extension-owned pages (popup or extension viewer tabs) can launch the helper or ask for website connections.
+  const extensionOrigin = typeof api.runtime.getURL === 'function' ? api.runtime.getURL('') : null;
+  const fromExtensionPage = !sender.tab || (extensionOrigin && typeof sender.url === 'string' && sender.url.startsWith(extensionOrigin));
+  if (sender.id !== api.runtime.id || !fromExtensionPage) return false;
   const action = message?.action;
   if (!['open', 'settings', 'connection'].includes(action)) return false;
   const work = action === 'connection' ? native({ action, origin: message.origin }) : openNative({ action, uri: message.uri });

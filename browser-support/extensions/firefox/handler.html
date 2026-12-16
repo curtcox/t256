@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>t256 Extension Protocol Handler</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1>t256</h1>
+  <p>A browser-compatible link arrived via Firefox’s extension protocol handler. Choose where to open verified content; nothing is fetched automatically.</p>
+  <label>Canonical t256 URI<input id="uri" readonly></label>
+  <button id="open-helper" type="button" disabled>Open using helper</button>
+  <hr>
+  <label>Browser viewer URL<input id="viewer" value="https://256t.org/resolve.html"></label>
+  <button id="open-viewer" type="button" disabled>Open in browser viewer</button>
+  <p class="hint">This extension page can read the identifier and any inline bytes in the link. Opening in a browser viewer sends the canonical URI in the viewer’s fragment without helper capabilities.</p>
+  <output id="status" role="status">Waiting for a link…</output>
+  <script src="uri.js"></script>
+  <script src="navigation.js"></script>
+  <script src="handler.js"></script>
+</body>
+</html>

@@ -462,6 +462,10 @@ Packages are created under `browser-support/dist/extensions`:
 - Chrome, Edge, Brave, Opera: load the `chromium` directory as an unpacked extension.
 - Firefox: load `firefox/manifest.json` temporarily for development. Persistent
   installations require Mozilla signing or an appropriate managed deployment.
+  To include Firefox's optional `protocol_handlers` entry (`web+tcontent:` →
+  extension `handler.html`), build with
+  `python3 browser-support/build_extensions.py --firefox-protocol-handler`. It
+  is omitted by default to avoid competing with website or OS registrations.
 - Safari: convert the `safari` directory with
   `xcrun safari-web-extension-converter`, then build/sign the containing app in
   Xcode. This package uses copied website connection URLs, not Python native

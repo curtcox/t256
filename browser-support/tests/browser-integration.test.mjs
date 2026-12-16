@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -116,4 +116,77 @@ test('built extension keyword accepts CIDs/full URIs and rejects invalid input b
       assert.match(blockedReply.error, /Browser launch was blocked/);
     }
   } finally { await rm(destination, { recursive: true, force: true }); }
+});
+
+test('optional Firefox manifest protocol_handlers stays separate from Chromium/Safari and off by default', async () => {
+  const defaultOut = await mkdtemp(path.join(tmpdir(), 't256-ext-default-'));
+  const handlerOut = await mkdtemp(path.join(tmpdir(), 't256-ext-ff-handler-'));
+  const script = fileURLToPath(new URL('../build_extensions.py', import.meta.url));
+  try {
+    execFileSync(process.env.T256_PYTHON ?? 'python3', [script, '--output', defaultOut]);
+    for (const browser of ['chromium', 'firefox', 'safari']) {
+      const manifest = JSON.parse(await readFile(path.join(defaultOut, browser, 'manifest.json'), 'utf8'));
+      assert.equal(manifest.protocol_handlers, undefined, `${browser} should not register protocol_handlers by default`);
+      await assert.rejects(access(path.join(defaultOut, browser, 'handler.html')));
+    }
+    execFileSync(process.env.T256_PYTHON ?? 'python3', [script, '--output', handlerOut, '--firefox-protocol-handler']);
+    const ffManifest = JSON.parse(await readFile(path.join(handlerOut, 'firefox/manifest.json'), 'utf8'));
+    assert.deepEqual(ffManifest.protocol_handlers, [{
+      protocol: 'web+tcontent',
+      name: 't256 extension viewer',
+      uriTemplate: 'handler.html#uri=%s',
+    }]);
+    await access(path.join(handlerOut, 'firefox/handler.html'));
+    for (const other of ['chromium', 'safari']) {
+      const manifest = JSON.parse(await readFile(path.join(handlerOut, other, 'manifest.json'), 'utf8'));
+      assert.equal(manifest.protocol_handlers, undefined, `${other} must never receive Firefox protocol_handlers`);
+      await assert.rejects(access(path.join(handlerOut, other, 'handler.html')));
+    }
+    const uriScript = await readFile(path.join(handlerOut, 'firefox/uri.js'), 'utf8');
+    const handlerScript = await readFile(path.join(handlerOut, 'firefox/handler.js'), 'utf8');
+    const context = vm.createContext({ URL, URLSearchParams, atob, btoa, Uint8Array });
+    vm.runInContext(uriScript, context);
+    vm.runInContext(handlerScript, context);
+    const cid = await computeCid('firefox handler payload'.repeat(10));
+    const canonical = `t256:${cid}.tar.gz`;
+    const alias = `WEB+TCONTENT:${cid}.TAR.GZ`;
+    assert.equal(context.t256ParseExtensionHandlerFragment('#uri=' + encodeURIComponent(alias)).uri, canonical);
+    assert.equal(context.t256ParseExtensionHandlerFragment(''), null);
+    for (const bad of [
+      '#uri=' + encodeURIComponent(`web+t256:${cid}`),
+      '#uri=' + encodeURIComponent(encodeURIComponent(alias)),
+      '#uri=' + encodeURIComponent(alias) + '&uri=' + encodeURIComponent(canonical),
+      '#other=value',
+    ]) {
+      assert.throws(() => context.t256ParseExtensionHandlerFragment(bad));
+    }
+    // Verify background.js accepts extension-owned handler.html tabs but rejects web page tabs.
+    const background = await readFile(path.join(handlerOut, 'firefox/background.js'), 'utf8');
+    const events = {};
+    const opened = [];
+    const api = {
+      runtime: {
+        id: 't256@256t.org',
+        getURL: p => `moz-extension://ext-uuid/${p}`,
+        onInstalled: { addListener: () => {} },
+        onMessage: { addListener: fn => { events.message = fn; } },
+        sendNativeMessage: async (_, msg) => ({ url: `http://127.0.0.1:25600/view/${msg.uri.slice(5)}`, destination: 'extension' }),
+      },
+      contextMenus: { onClicked: { addListener: () => {} } },
+      tabs: { create: async value => { opened.push(value); } },
+    };
+    const bgCtx = vm.createContext({ console, URL, atob, btoa, Uint8Array, browser: api });
+    vm.runInContext(uriScript, bgCtx);
+    vm.runInContext(background, bgCtx);
+    assert.equal(events.message({ action: 'open', uri: canonical }, { id: 't256@256t.org', tab: { id: 9 }, url: 'https://untrusted.example/' }, () => {}), false);
+    const extReply = await new Promise(resolve => {
+      assert.equal(events.message({ action: 'open', uri: canonical }, { id: 't256@256t.org', tab: { id: 10 }, url: 'moz-extension://ext-uuid/handler.html#uri=...' }, resolve), true);
+    });
+    assert.equal(extReply.ok, true);
+    assert.equal(extReply.error, undefined);
+    assert.equal(opened.at(-1).url, `http://127.0.0.1:25600/view/${canonical.slice(5)}`);
+  } finally {
+    await rm(defaultOut, { recursive: true, force: true });
+    await rm(handlerOut, { recursive: true, force: true });
+  }
 });

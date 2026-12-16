@@ -9,10 +9,13 @@ import zipfile
 from build_loader import uri_bundle
 
 
-def build(destination):
+def build(destination, firefox_protocol_handler=False):
     source = Path(__file__).parent / "extensions/shared"
+    firefox_extras = Path(__file__).parent / "extensions/firefox"
     for browser in ("chromium", "firefox", "safari"):
         target = Path(destination) / browser
+        if target.exists():
+            shutil.rmtree(target)
         shutil.copytree(source, target, dirs_exist_ok=True)
         (target / "uri.js").write_text(uri_bundle(source.parents[2]))
         # The popup translates helper messages with the helper pages' catalogs.
@@ -22,6 +25,14 @@ def build(destination):
         if browser == "firefox":
             manifest["background"] = {"scripts": ["uri.js", "background.js"]}
             manifest["browser_specific_settings"] = {"gecko": {"id": "t256@256t.org", "strict_min_version": "128.0", "data_collection_permissions": {"required": ["none"]}}}
+            if firefox_protocol_handler:
+                # Opt-in only so the extension does not compete with website or OS registrations by default.
+                shutil.copytree(firefox_extras, target, dirs_exist_ok=True)
+                manifest["protocol_handlers"] = [{
+                    "protocol": "web+tcontent",
+                    "name": "t256 extension viewer",
+                    "uriTemplate": "handler.html#uri=%s",
+                }]
         if browser == "safari":
             manifest["permissions"].remove("nativeMessaging")
             manifest.pop("omnibox")
@@ -34,5 +45,8 @@ def build(destination):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(); parser.add_argument("--output", type=Path, default=Path(__file__).parent / "dist/extensions")
-    build(parser.parse_args().output)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", type=Path, default=Path(__file__).parent / "dist/extensions")
+    parser.add_argument("--firefox-protocol-handler", action="store_true", help="Include Firefox-only manifest protocol_handlers entry for web+tcontent:")
+    args = parser.parse_args()
+    build(args.output, firefox_protocol_handler=args.firefox_protocol_handler)

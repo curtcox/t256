@@ -11,7 +11,7 @@ def build():
     files = [root / "resolve.html", root / "browser-support/README.md", root / "browser-support/run.py",
              root / "browser-support/build_extensions.py", root / "browser-support/build_loader.py",
              root / "implementations/ecmascript/cid.js", root / "implementations/ecmascript/uri.mjs"]
-    for directory in ("t256_helper", "web", "extensions/shared"):
+    for directory in ("t256_helper", "web", "extensions"):
         files.extend(path for path in (root / "browser-support" / directory).rglob("*")
                      if path.is_file() and "__pycache__" not in path.parts)
     with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED) as archive:
