@@ -9,6 +9,7 @@ import vm from 'node:vm';
 import { computeCid } from '../../implementations/ecmascript/uri.mjs';
 import { browserScheme, handlerTemplate, parseBrowserUri, parseHandlerFragment } from '../web/protocol-handler.mjs';
 import { loadConnection, saveConnection, forgetConnection } from '../web/connection-preference.mjs';
+import { validatePwaManifest } from '../web/pwa.mjs';
 
 test('remembering helper access is explicit, validated and independent of URI transport', () => {
   const entries = new Map();
@@ -188,5 +189,36 @@ test('optional Firefox manifest protocol_handlers stays separate from Chromium/S
   } finally {
     await rm(defaultOut, { recursive: true, force: true });
     await rm(handlerOut, { recursive: true, force: true });
+  }
+});
+
+test('optional Chromium PWA manifest scopes web+tcontent handler and rejects invalid templates', async () => {
+  const manifest = JSON.parse(await readFile(new URL('../../resolve.webmanifest', import.meta.url), 'utf8'));
+  const html = await readFile(new URL('../../resolve.html', import.meta.url), 'utf8');
+  assert.match(html, /<link\s+rel="manifest"\s+href="\.\/resolve\.webmanifest">/);
+  // Works on both origin roots and project subpaths without hard-coded domains.
+  const rootResult = validatePwaManifest(manifest, 'https://example.org/resolve.html');
+  assert.equal(rootResult.scope, 'https://example.org/');
+  assert.deepEqual(rootResult.handlers, [{ protocol: 'web+tcontent', url: 'https://example.org/resolve.html#uri=%s' }]);
+  const subpathResult = validatePwaManifest(manifest, 'https://example.org/project/resolve.html');
+  assert.equal(subpathResult.scope, 'https://example.org/project/');
+  assert.deepEqual(subpathResult.handlers, [{ protocol: 'web+tcontent', url: 'https://example.org/project/resolve.html#uri=%s' }]);
+  // Verify referenced PNG icons exist and have valid PNG signatures and expected dimensions.
+  for (const icon of manifest.icons) {
+    const bytes = await readFile(new URL('../../' + icon.src.replace(/^\.\//, ''), import.meta.url));
+    assert.deepEqual([...bytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+    const width = bytes.readUInt32BE(16);
+    const height = bytes.readUInt32BE(20);
+    assert.equal(`${width}x${height}`, icon.sizes);
+  }
+  // Reject non-alias schemes, query-param handlers, cross-origin/out-of-scope URLs and missing icons.
+  for (const bad of [
+    { ...manifest, protocol_handlers: [{ protocol: 'web+t256', url: './resolve.html#uri=%s' }] },
+    { ...manifest, protocol_handlers: [{ protocol: 'web+tcontent', url: './resolve.html?uri=%s' }] },
+    { ...manifest, protocol_handlers: [{ protocol: 'web+tcontent', url: 'https://other.example/resolve.html#uri=%s' }] },
+    { ...manifest, scope: './app/', protocol_handlers: [{ protocol: 'web+tcontent', url: './resolve.html#uri=%s' }] },
+    { ...manifest, icons: [] },
+  ]) {
+    assert.throws(() => validatePwaManifest(bad, 'https://example.org/project/resolve.html'));
   }
 });

@@ -156,6 +156,14 @@ class GatewayTests(unittest.TestCase):
         self.assertEqual(response.headers["Access-Control-Allow-Origin"], "null")
         self.assertEqual(response.read(), uri.inline)
         self.assertEqual(self.request("/implementations/ecmascript/uri.mjs").status, 200)
+        manifest = self.request("/resolve.webmanifest")
+        self.assertEqual(manifest.status, 200)
+        self.assertEqual(manifest.headers["Content-Type"], "application/manifest+json; charset=utf-8")
+        self.assertEqual(json.loads(manifest.read())["protocol_handlers"][0]["protocol"], "web+tcontent")
+        icon = self.request("/browser-support/web/icon-192.png")
+        self.assertEqual(icon.status, 200)
+        self.assertEqual(icon.headers["Content-Type"], "image/png")
+        self.assertTrue(icon.read().startswith(b"\x89PNG\r\n\x1a\n"))
 
     def test_svg_source_is_unchanged_and_all_operations_are_sandboxed(self):
         content = b'<svg xmlns="http://www.w3.org/2000/svg"/>'

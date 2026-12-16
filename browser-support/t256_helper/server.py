@@ -151,11 +151,11 @@ class Handler(BaseHTTPRequestHandler):
         assets = {"/": "settings.html", "/settings.mjs": "settings.mjs", "/loader.mjs": "loader.mjs", "/loader.js": "loader.js", "/demo.html": "demo.html", "/demo.js": "demo.js", "/i18n.mjs": "i18n.mjs"}
         locales = {"/locales/" + language + ".json" for language in LANGUAGES}
         cid_assets = {"/implementations/ecmascript/cid.js", "/implementations/ecmascript/uri.mjs"}
-        public_assets = {"/resolve.html", "/browser-support/web/resolver.mjs", "/browser-support/web/web-client.mjs", "/browser-support/web/loader.mjs", "/browser-support/web/protocol-handler.mjs", "/browser-support/web/connection-preference.mjs", "/browser-support/web/i18n.mjs"}
+        public_assets = {"/resolve.html", "/resolve.webmanifest", "/browser-support/web/resolver.mjs", "/browser-support/web/web-client.mjs", "/browser-support/web/loader.mjs", "/browser-support/web/protocol-handler.mjs", "/browser-support/web/connection-preference.mjs", "/browser-support/web/pwa.mjs", "/browser-support/web/i18n.mjs", "/browser-support/web/icon-192.png", "/browser-support/web/icon-512.png"}
         public_assets |= {"/browser-support/web" + path for path in locales}
         if parts.path in public_assets:
             path = ASSETS.parents[1] / parts.path.lstrip("/")
-            mime = {".html": "text/html; charset=utf-8", ".json": "application/json; charset=utf-8"}.get(path.suffix, "text/javascript; charset=utf-8")
+            mime = {".html": "text/html; charset=utf-8", ".json": "application/json; charset=utf-8", ".webmanifest": "application/manifest+json; charset=utf-8", ".png": "image/png"}.get(path.suffix, "text/javascript; charset=utf-8")
             return self.response(200, path.read_bytes(), mime)
         if parts.path in locales:
             return self.response(200, (ASSETS / parts.path.lstrip("/")).read_bytes(), "application/json; charset=utf-8")

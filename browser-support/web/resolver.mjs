@@ -3,6 +3,7 @@ import { T256WebClient } from './web-client.mjs';
 import { mediaType } from '../../implementations/ecmascript/uri.mjs';
 import { browserScheme, handlerTemplate, parseBrowserUri, parseHandlerFragment } from './protocol-handler.mjs';
 import { loadConnection, saveConnection, forgetConnection } from './connection-preference.mjs';
+import { setupPwaInstall } from './pwa.mjs';
 import { translator } from './i18n.mjs';
 
 // Translates messages relayed from the desktop helper on translated pages.
@@ -73,6 +74,7 @@ element('remove-handler').addEventListener('click', () => {
     element('handler-status').textContent = 'Removal requested. Check browser settings to confirm your preferred handler.';
   } catch { element('handler-status').textContent = 'Remove this handler in browser settings. Manual resolution is still available.'; }
 });
+setupPwaInstall({ installButton: element('install-pwa'), statusElement: element('pwa-status') });
 function clearPreview() {
   element('preview').textContent = ''; element('image').hidden = true;
   element('image').removeAttribute('src');

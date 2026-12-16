@@ -565,8 +565,28 @@ If browser storage is blocked, manual connection entry and resolution still work
 
 Use **Remove browser link handler** where the browser exposes removal, or change
 the handler in browser settings. Unsupported/blocked registration leaves manual
-resolution usable. PWA and Firefox extension-manifest registration are separate
-pending plan items. Engine tests simulate valid-registration UI outcomes and
+resolution usable.
+
+#### Optional Chromium PWA installation and removal
+
+`resolve.html` also links [`resolve.webmanifest`](../resolve.webmanifest) with a
+same-origin, scoped `protocol_handlers` entry for `web+tcontent:`
+(`./resolve.html#uri=%s`, carrying no query parameters, credentials, or helper
+capabilities). Installing the resolver as a PWA is optional and never prompted
+automatically; the web page stays fully usable without installing.
+
+- **Install:** Open `resolve.html` over HTTPS (or secure loopback) in a Chromium
+  browser that supports installed-PWA protocol handlers, then use the browser's
+  address-bar install button or **Optional Chromium app install (PWA) → Install
+  resolver app**.
+- **Test independently:** Treat OS-level PWA protocol dispatch separately from
+  website `registerProtocolHandler()` consent. Probe Edge, Brave, and Opera
+  under default settings rather than assuming Chrome parity.
+- **Remove:** Uninstall the app from the browser's app management page (for
+  example `chrome://apps` or the installed window's app menu → Uninstall) to
+  remove its OS-level `web+tcontent:` registration.
+
+Engine tests simulate valid-registration UI outcomes and
 exercise real invalid-scheme rejection without registering a handler in the
 user's browser; installed-browser consent and external dispatch remain release
 checks.

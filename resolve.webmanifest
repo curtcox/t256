@@ -1,0 +1,31 @@
+{
+  "id": "./resolve.html",
+  "name": "t256 URI Resolver",
+  "short_name": "t256 Resolver",
+  "description": "Verify and open t256 content-addressed URIs from selected providers.",
+  "start_url": "./resolve.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#215cdd",
+  "icons": [
+    {
+      "src": "./browser-support/web/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./browser-support/web/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "protocol_handlers": [
+    {
+      "protocol": "web+tcontent",
+      "url": "./resolve.html#uri=%s"
+    }
+  ]
+}

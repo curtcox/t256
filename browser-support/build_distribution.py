@@ -8,7 +8,7 @@ def build():
     root = Path(__file__).resolve().parents[1]
     destination = root / "browser-support/dist/t256-desktop.zip"
     destination.parent.mkdir(parents=True, exist_ok=True)
-    files = [root / "resolve.html", root / "browser-support/README.md", root / "browser-support/run.py",
+    files = [root / "resolve.html", root / "resolve.webmanifest", root / "browser-support/README.md", root / "browser-support/run.py",
              root / "browser-support/build_extensions.py", root / "browser-support/build_loader.py",
              root / "implementations/ecmascript/cid.js", root / "implementations/ecmascript/uri.mjs"]
     for directory in ("t256_helper", "web", "extensions"):
