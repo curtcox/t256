@@ -61,7 +61,7 @@ Migrated from [256t.org/browser-support](https://github.com/curtcox/256t.org/tre
 - [x] Add optional Firefox `protocol_handlers` extension manifest route to extension viewer ^web-firefox-manifest after:web-alias-adapter,ext-build needs:js,python,tests #web-handler #firefox who:claude done:2026-12-16
   Keep Firefox-specific manifest fields separate from Chromium and Safari packages and avoid competing registrations by default.
   Added opt-in --firefox-protocol-handler flag in build_extensions.py with Firefox-only extensions/firefox/handler.{html,js} (web+tcontent: -> handler.html#uri=%s), kept off by default and out of Chromium/Safari; 20/20 Node and 52/52 Python tests pass.
-- [ ] Add optional installable Chromium PWA with scoped `protocol_handlers` and install/removal docs ^web-chromium-pwa after:web-register-ui needs:html,js,docs,tests #web-handler #pwa
+- [/] Add optional installable Chromium PWA with scoped `protocol_handlers` and install/removal docs ^web-chromium-pwa after:web-register-ui needs:html,js,docs,tests #web-handler #pwa who:claude
   Keep resolve.html usable without PWA installation and test OS integration separately from website registration.
 - [ ] Validate real website protocol-handler consent and dispatch in installed Firefox, Chrome and Edge ^web-validate-website after:web-register-ui who:curt needs:manual-test #web-handler
   Exercise accepted and denied prompts, private windows and browser-settings removal; record address-bar results separately from clicked links.
