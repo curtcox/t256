@@ -96,6 +96,18 @@
   "watchStopped": {
     "message": "已停止适配新链接。已适配的链接保持不变。"
   },
+  "persistSite": {
+    "message": "在此网站始终适配链接"
+  },
+  "disableSite": {
+    "message": "禁用此网站的自动适配"
+  },
+  "sitePersisted": {
+    "message": "已为此网站启用自动链接适配。"
+  },
+  "siteDisabled": {
+    "message": "已禁用此网站的自动链接适配。"
+  },
   "adaptedResources": {
     "message": "已适配 $COUNT$ 个资源引用。",
     "placeholders": {

@@ -26,8 +26,9 @@ Migrated from [256t.org/browser-support](https://github.com/curtcox/256t.org/tre
 - [x] Extend optional continued adaptation to dynamic page resources ^ext-watch-resources after:ext-watch-links needs:js,tests #extension who:claude done:2026-12-16
   Preserve page edits during retrieval, release resources on teardown, avoid repeated media loads and verify bytes before use.
   Added watch-resources.js and shared t256CreateResourceAdapter in content.js with popup start/stop controls, i18n keys (en/zh_CN/pt_BR), AbortController teardown, in-flight page-edit preservation, deduplicated media.load(), unit and Chromium extension-smoke tests; 22/22 Node and 52/52 Python tests pass.
-- [/] Add optional per-site adaptation persistence with explicit site permissions and disable control ^ext-site-persistence after:ext-watch-resources needs:js,tests #extension who:claude
+- [x] Add optional per-site adaptation persistence with explicit site permissions and disable control ^ext-site-persistence after:ext-watch-resources needs:js,tests #extension who:claude done:2026-12-16
   Opt-in only; current link watching remains confined to the active document until granted.
+  Added opt-in per-site link adaptation via optional_host_permissions, popup enable/disable controls with host permission request/revocation, tabs.onUpdated auto-activation with revoked-origin cleanup, i18n keys (en/zh_CN/pt_BR), and unit tests; 24/24 Node and 52/52 Python tests pass.
 - [x] Define and implement frame and open-shadow-root coverage plus failure reporting ^ext-frames-shadow after:ext-watch-links needs:js,tests #extension who:claude done:2026-12-16
   Report inaccessible frames, protected browser pages, restrictive CSP and local-network permission failures; keep link-only adaptation free of local provider grants.
   Added t256CollectRoots for open shadow roots and accessible same-origin frames across content.js/watch-links.js/watch-resources.js, protected-page validation in navigation.js/popup.js, CSP/local-network failure reporting, zh-Hans/pt-BR translations, unit and Chromium extension-smoke tests; 23/23 Node and 52/52 Python tests pass.

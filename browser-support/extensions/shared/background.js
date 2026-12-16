@@ -65,3 +65,40 @@ api.runtime.onMessage.addListener((message, sender, reply) => {
   work.then(value => reply(value ?? { ok: true }), error => reply({ error: error.message }));
   return true;
 });
+const PERSISTED_SITES_KEY = 't256.persistedSites.v1';
+const validPersistedViewer = value => {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value);
+    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if (url.username || url.password || url.search || url.hash || !(url.protocol === 'https:' || (url.protocol === 'http:' && loopback))) return null;
+    return url.href;
+  } catch { return null; }
+};
+api.tabs?.onUpdated?.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo?.status !== 'complete' || !tab?.url || !api.storage?.local || !api.permissions?.contains || !api.scripting?.executeScript) return;
+  let origin;
+  try {
+    const url = new URL(tab.url);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+    origin = url.origin;
+  } catch { return; }
+  (async () => {
+    const data = await api.storage.local.get(PERSISTED_SITES_KEY);
+    const sites = data?.[PERSISTED_SITES_KEY];
+    const entry = sites && typeof sites === 'object' ? sites[origin] : null;
+    if (!entry || entry.mode !== 'links') return;
+    const viewer = validPersistedViewer(entry.viewer);
+    const pattern = `${origin}/*`;
+    const allowed = viewer ? await api.permissions.contains({ origins: [pattern] }) : false;
+    if (!allowed) {
+      // Permission was revoked or viewer is invalid: clean up stale persistence and do nothing.
+      const next = { ...sites };
+      delete next[origin];
+      await api.storage.local.set({ [PERSISTED_SITES_KEY]: next });
+      return;
+    }
+    await api.scripting.executeScript({ target: { tabId }, files: ['uri.js', 'navigation.js', 'content.js', 'watch-links.js'] });
+    await api.scripting.executeScript({ target: { tabId }, func: value => globalThis.t256WatchLinks(value), args: [viewer] });
+  })().catch(() => {});
+});

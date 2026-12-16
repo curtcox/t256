@@ -96,6 +96,18 @@
   "watchStopped": {
     "message": "Stopped adapting new links. Existing adapted links stay in place."
   },
+  "persistSite": {
+    "message": "Always adapt links on this site"
+  },
+  "disableSite": {
+    "message": "Disable automatic adaptation on this site"
+  },
+  "sitePersisted": {
+    "message": "Automatic link adaptation enabled for this site."
+  },
+  "siteDisabled": {
+    "message": "Disabled automatic link adaptation for this site."
+  },
   "adaptedResources": {
     "message": "Adapted $COUNT$ resource references.",
     "placeholders": {

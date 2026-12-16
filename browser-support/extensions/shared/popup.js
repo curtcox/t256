@@ -55,9 +55,19 @@ async function watchTab() {
   globalThis.t256ValidateTabUrl(tab?.url);
   return tab;
 }
+const PERSISTED_SITES_KEY = 't256.persistedSites.v1';
+async function readPersistedSites() {
+  if (!api.storage?.local) return {};
+  const data = await api.storage.local.get(PERSISTED_SITES_KEY);
+  return data?.[PERSISTED_SITES_KEY] && typeof data[PERSISTED_SITES_KEY] === 'object' ? data[PERSISTED_SITES_KEY] : {};
+}
 async function refreshWatch() {
   try {
     const tab = await watchTab();
+    const origin = new URL(tab.url).origin;
+    const sites = await readPersistedSites();
+    const persisted = Boolean(sites[origin] && await api.permissions?.contains?.({ origins: [`${origin}/*`] }));
+    document.querySelector('#disable-site').disabled = !persisted;
     const results = await api.scripting.executeScript({ target: { tabId: tab.id }, func: () => ({
       links: globalThis.t256LinkWatch?.summary() ?? { watching: false },
       resources: globalThis.t256ResourceWatch?.summary() ?? { watching: false },
@@ -78,6 +88,7 @@ async function refreshWatch() {
   } catch {
     document.querySelector('#stop-links').disabled = true;
     document.querySelector('#stop-resources').disabled = true;
+    document.querySelector('#disable-site').disabled = true;
   }
 }
 document.querySelector('#watch-links').addEventListener('click', () => action(async () => {
@@ -94,6 +105,35 @@ document.querySelector('#stop-links').addEventListener('click', () => action(asy
   await executeInTab(tab, { func: () => globalThis.t256StopLinks?.() ?? false });
   document.querySelector('#stop-links').disabled = true;
   return msg('watchStopped', 'Stopped adapting new links. Existing adapted links stay in place.');
+}, false));
+document.querySelector('#persist-site').addEventListener('click', () => action(async () => {
+  const tab = await watchTab();
+  const origin = new URL(tab.url).origin;
+  const viewer = document.querySelector('#viewer').value.trim();
+  globalThis.t256ViewerUrl(viewer, 't256:AAAAAAAA');
+  if (!api.permissions?.request || !api.storage?.local) throw new Error('Per-site permissions are unavailable in this browser');
+  const granted = await api.permissions.request({ origins: [`${origin}/*`] });
+  if (!granted) throw new Error('Site permission was not granted');
+  const sites = await readPersistedSites();
+  sites[origin] = { mode: 'links', viewer };
+  await api.storage.local.set({ [PERSISTED_SITES_KEY]: sites });
+  await executeInTab(tab, { files: ['uri.js', 'navigation.js', 'content.js', 'watch-links.js'] });
+  await executeInTab(tab, { func: value => globalThis.t256WatchLinks(value), args: [viewer] });
+  document.querySelector('#stop-links').disabled = false;
+  document.querySelector('#disable-site').disabled = false;
+  return msg('sitePersisted', 'Automatic link adaptation enabled for this site.');
+}, false));
+document.querySelector('#disable-site').addEventListener('click', () => action(async () => {
+  const tab = await watchTab();
+  const origin = new URL(tab.url).origin;
+  const sites = await readPersistedSites();
+  delete sites[origin];
+  if (api.storage?.local) await api.storage.local.set({ [PERSISTED_SITES_KEY]: sites });
+  try { await api.permissions?.remove?.({ origins: [`${origin}/*`] }); } catch { /* Browser may retain or reject removal. */ }
+  try { await executeInTab(tab, { func: () => globalThis.t256StopLinks?.() ?? false }); } catch { /* Tab may no longer be scriptable. */ }
+  document.querySelector('#stop-links').disabled = true;
+  document.querySelector('#disable-site').disabled = true;
+  return msg('siteDisabled', 'Disabled automatic link adaptation for this site.');
 }, false));
 document.querySelector('#adapt').addEventListener('click', () => action(async () => {
   const tab = await watchTab();

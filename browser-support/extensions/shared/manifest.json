@@ -5,6 +5,7 @@
   "description": "__MSG_extensionDescription__",
   "default_locale": "en",
   "permissions": ["activeTab", "scripting", "storage", "contextMenus", "nativeMessaging"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
   "background": {"service_worker": "background.js"},
   "action": {"default_popup": "popup.html"},
   "omnibox": {"keyword": "t256"}

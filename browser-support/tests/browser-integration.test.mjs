@@ -342,3 +342,54 @@ test('open shadow roots, accessible frames and failure reporting work without pr
     assert.match(netResult.error, /local-network access is permitted/);
   } finally { await rm(destination, { recursive: true, force: true }); }
 });
+
+test('per-site persistence uses optional_host_permissions only and cleans up revoked origins', async () => {
+  const manifest = JSON.parse(await readFile(new URL('../extensions/shared/manifest.json', import.meta.url), 'utf8'));
+  assert.equal(manifest.host_permissions, undefined);
+  assert.deepEqual(manifest.optional_host_permissions, ['https://*/*', 'http://*/*']);
+  const background = await readFile(new URL('../extensions/shared/background.js', import.meta.url), 'utf8');
+  const store = {
+    't256.persistedSites.v1': {
+      'https://granted.example': { mode: 'links', viewer: 'https://256t.org/resolve.html' },
+      'https://revoked.example': { mode: 'links', viewer: 'https://256t.org/resolve.html' },
+    },
+  };
+  const grantedOrigins = new Set(['https://granted.example/*']);
+  const calls = [];
+  let updatedListener;
+  const api = {
+    runtime: { id: 'ext', onInstalled: { addListener: () => {} }, onMessage: { addListener: () => {} } },
+    contextMenus: { onClicked: { addListener: () => {} } },
+    tabs: { onUpdated: { addListener: fn => { updatedListener = fn; } }, create: async () => {} },
+    storage: {
+      local: {
+        get: async key => ({ [key]: store[key] }),
+        set: async obj => Object.assign(store, obj),
+      },
+    },
+    permissions: {
+      contains: async ({ origins }) => origins.every(o => grantedOrigins.has(o)),
+    },
+    scripting: {
+      executeScript: async spec => { calls.push(spec); return []; },
+    },
+  };
+  const ctx = vm.createContext({ console, URL, chrome: api });
+  vm.runInContext(background, ctx);
+  // Granted origin triggers watch-links injection automatically.
+  updatedListener(1, { status: 'complete' }, { url: 'https://granted.example/doc' });
+  await new Promise(resolve => setTimeout(resolve, 15));
+  assert.equal(calls.length, 2);
+  assert.deepEqual([...calls[0].files], ['uri.js', 'navigation.js', 'content.js', 'watch-links.js']);
+  assert.deepEqual([...calls[1].args], ['https://256t.org/resolve.html']);
+  // Unpersisted origin does nothing.
+  updatedListener(2, { status: 'complete' }, { url: 'https://other.example/doc' });
+  await new Promise(resolve => setTimeout(resolve, 15));
+  assert.equal(calls.length, 2);
+  // Revoked origin does not inject and cleans up its stale entry.
+  updatedListener(3, { status: 'complete' }, { url: 'https://revoked.example/doc' });
+  await new Promise(resolve => setTimeout(resolve, 15));
+  assert.equal(calls.length, 2);
+  assert.equal(store['t256.persistedSites.v1']['https://revoked.example'], undefined);
+  assert.ok(store['t256.persistedSites.v1']['https://granted.example']);
+});

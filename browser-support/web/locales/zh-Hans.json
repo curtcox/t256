@@ -197,5 +197,7 @@
   "Protected browser page cannot be modified by extensions": "扩展无法修改受保护的浏览器页面",
   "Extension cannot access this page; check site permissions or page restrictions": "扩展无法访问此页面；请检查网站权限或页面限制",
   "Blocked by page Content Security Policy": "被页面的内容安全策略（CSP）阻止",
-  "Could not reach the local desktop helper; check that it is running, page CSP allows 127.0.0.1, and local-network access is permitted": "无法连接本地桌面助手；请检查助手是否正在运行、页面 CSP 是否允许 127.0.0.1 以及是否允许访问本地网络"
+  "Could not reach the local desktop helper; check that it is running, page CSP allows 127.0.0.1, and local-network access is permitted": "无法连接本地桌面助手；请检查助手是否正在运行、页面 CSP 是否允许 127.0.0.1 以及是否允许访问本地网络",
+  "Per-site permissions are unavailable in this browser": "此浏览器不支持按网站授予权限",
+  "Site permission was not granted": "未授予网站权限"
 }
