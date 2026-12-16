@@ -58,7 +58,7 @@ Migrated from [256t.org/browser-support](https://github.com/curtcox/256t.org/tre
   Verified in Chromium, WebKit and Firefox CI checks without bypassing valid-registration consent.
 - [x] Publish canonical, alias and HTTPS resolver examples with fallback guidance ^web-alias-docs done:2026-10-14 #web-handler
   Documented in browser-support/README.md and resolve.html.
-- [ ] Add optional Firefox `protocol_handlers` extension manifest route to extension viewer ^web-firefox-manifest after:web-alias-adapter,ext-build needs:js,python,tests #web-handler #firefox
+- [/] Add optional Firefox `protocol_handlers` extension manifest route to extension viewer ^web-firefox-manifest after:web-alias-adapter,ext-build needs:js,python,tests #web-handler #firefox who:claude
   Keep Firefox-specific manifest fields separate from Chromium and Safari packages and avoid competing registrations by default.
 - [ ] Add optional installable Chromium PWA with scoped `protocol_handlers` and install/removal docs ^web-chromium-pwa after:web-register-ui needs:html,js,docs,tests #web-handler #pwa
   Keep resolve.html usable without PWA installation and test OS integration separately from website registration.
