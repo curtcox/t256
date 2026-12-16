@@ -4,9 +4,11 @@ history.replaceState(null, '', location.pathname);
 const result = document.querySelector('#result');
 let client;
 const english = Object.assign((text, values = {}) => text.replace(/\{(\w+)\}/g, (whole, name) => values[name] ?? whole), { message: text => text });
-const i18n = import('./i18n.mjs').then(module => module.translator(document.documentElement.lang)).catch(() => english);
+// Defer module loading until user interaction so dynamic import maps remain valid in Firefox.
+let i18n;
+const translator = () => (i18n ??= import('./i18n.mjs').then(module => module.translator(document.documentElement.lang)).catch(() => english));
 document.querySelector('#run').addEventListener('click', async () => {
-  const t = await i18n;
+  const t = await translator();
   result.textContent = t('Verifying and loading…');
   try {
     client?.dispose(); client = new T256Client(field.value.trim());
