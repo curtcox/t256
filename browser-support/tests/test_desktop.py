@@ -297,5 +297,22 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual(props["CFBundleIdentifier"], "org.t256.helper")
             self.assertEqual(props["CFBundleURLTypes"][0]["CFBundleURLSchemes"], ["t256"])
 
+    def test_windows_inno_setup_staging_is_per_user_and_ownership_aware(self):
+        from build_windows_installer import build as build_windows
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory) / "win out café"
+            iss_path = build_windows(out, version="0.2.0", stage_only=True)
+            text = iss_path.read_text(encoding="utf-8")
+            self.assertIn("PrivilegesRequired=lowest", text)
+            self.assertIn("HasForeignHandler", text)
+            self.assertIn("replacescheme", text)
+            self.assertIn("run.py\"\" install", text)
+            self.assertIn("run.py\"\" uninstall", text)
+            self.assertIn("0.2.0", text)
+            self.assertTrue((out / "stage/t256.cmd").exists())
+            self.assertTrue((out / "stage/app/browser-support/run.py").exists())
+            signed_iss = build_windows(out / "signed", version="0.2.0", sign_command="signtool sign $f", stage_only=True)
+            self.assertIn("SignTool=t256sign", signed_iss.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__": unittest.main()
