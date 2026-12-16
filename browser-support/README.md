@@ -1,11 +1,5 @@
 # t256 desktop and browser support
 
-<!-- i18n:languages -->
-
-**English** · [简体中文](https://256t.org/zh-hans/browser-support/README.html) · [Português (Brasil)](https://256t.org/pt-br/browser-support/README.html)
-
-<!-- /i18n:languages -->
-
 The helper resolves `t256:<CID>[.suffix]` using user-selected content providers.
 It verifies original bytes before serving them, and keeps settings separate from
 content access. Python 3.9 or later is required; the helper has no third-party
@@ -160,9 +154,9 @@ establish that result.
 
 | Mechanism | Scope | Strengths | Limitations | Next deliverable |
 |---|---|---|---|---|
-| Content script rewrites `t256:` links to a viewer/gateway; optional address-bar keyword | Explicit-click resource adaptation, helper-free viewer navigation, opt-in dynamic link adaptation, Chromium/Firefox packages, Safari conversion source, native context menus and validated CID/URI keyword input. | Preserves the RFC URI; can adapt existing links and selected page resources; can use the helper's private/local providers. | Requires permission to access the page; dynamic watching currently covers links in the top document. Extension-store/signing and installed Firefox/Safari checks remain. A keyword is a separate address-bar gesture. | Add dynamic resource/frame coverage and validate each installed extension package (`^ext-watch-resources`, `^ext-frames-shadow`, `^ext-validate-firefox`, `^ext-validate-chromium`, `^ext-validate-safari`). |
-| Web protocol handler, including the requested `web+t256:` spelling | Strict alias conversion, explicit website registration/removal controls, remembered helper connections, Firefox manifest handling and optional Chromium PWA. | A valid alias can open a browser viewer without an extension; website, Firefox extension, and installed Chromium PWA registration are separate options. | `web+t256:` fails the standard's scheme rules; an alias differs from the RFC. Registration does not enable custom-scheme subresources. Safari needs another route. | Validate installed-browser consent/dispatch; add Firefox manifest handling and optional PWA support (`^web-validate-website`, `^web-firefox-manifest`, `^web-chromium-pwa`). |
-| OS registration of `t256:` with a desktop helper | macOS app wrapper, Windows per-user registry registration, Linux desktop entry, startup, native messaging, uninstall and standalone platform packages. | Preserves the exact scheme; opens content with user-selected folders, mounted shares, HTTP bases and authenticated repositories; offers Safari an external navigation route. | Requires installation and browser approval where prompted. Typed/pasted address-bar dispatch varies. Current runtime needs Python at a stable path. Does not turn `t256:` into a browser resource protocol. | Validate real browser dispatch and clean installation/removal on all three OSes; build convenient platform packages (`^os-launch-feedback`, `^os-standalone-packages`, `^os-fresh-profile-checks`). |
+| Content script rewrites `t256:` links to a viewer/gateway; optional address-bar keyword | Explicit-click and opt-in dynamic link/resource adaptation (top document, open shadow roots, same-origin frames), helper-free viewer navigation, per-site opt-in persistence, loader-backed script/importmap hydration, Chromium/Firefox packages, Safari containing-app/conversion source, native context menus and validated CID/URI keyword input. | Preserves the RFC URI; can adapt existing links and selected page resources; can use the helper's private/local providers. | Requires permission to access the page; closed shadow roots and cross-origin frames remain platform-bounded. Extension-store/signing and installed Firefox/Chromium/Safari checks remain. A keyword is a separate address-bar gesture. | Validate each installed extension package (`^ext-validate-firefox`, `^ext-validate-chromium`, `^ext-validate-safari`). |
+| Web protocol handler, including the requested `web+t256:` spelling | Strict alias conversion, explicit website registration/removal controls, session-scoped helper connections, optional Firefox manifest handling and optional Chromium PWA. | A valid alias can open a browser viewer without an extension; website, Firefox extension, and installed Chromium PWA registration are separate options. | `web+t256:` fails the standard's scheme rules; an alias differs from the RFC. Registration does not enable custom-scheme subresources. Safari needs another route. | Validate installed-browser consent/dispatch and optional PWA/Firefox manifest flows (`^web-validate-website`, `^web-validate-pwa`, `^web-validate-firefox-manifest`). |
+| OS registration of `t256:` with a desktop helper | macOS app wrapper and native Swift app/DMG build, Windows per-user registry registration and Inno Setup installer build, Linux desktop entry, startup, native messaging, uninstall, settings registration UI and standalone/embedded-runtime platform packages. | Preserves the exact scheme; opens content with user-selected folders, mounted shares, HTTP bases and authenticated repositories; offers Safari an external navigation route. | Requires installation and browser approval where prompted. Typed/pasted address-bar dispatch varies. Signed/notarized installers await signing identities. Does not turn `t256:` into a browser resource protocol. | Acquire signing/notarization identities and validate real browser dispatch and clean installation/removal on all three OSes (`^os-signing-identities`, `^os-macos-app`, `^os-windows-installer`, `^os-linux-desktop`, `^os-fresh-profile-checks`). |
 
 The [HTML custom-handler rules](https://html.spec.whatwg.org/multipage/system-state.html#custom-handlers)
 allow `web+` followed by lowercase ASCII letters, so neither bare `t256` nor
@@ -258,11 +252,11 @@ Tracked in [TASKS.md](../TASKS.md) under **2. Web handler and compatibility alia
 - Validate real consent and dispatch in installed Firefox/Chrome/Edge,
   including denied prompts, private windows and browser-settings removal
   (`^web-validate-website`).
-- Explicit **Remember connection in this browser** and **Forget remembered
-  connection** controls (`^web-remember-connection`, policy decision tracked in
-  `^remember-connection`). Restore a validated loopback connection on subsequent
-  visits without retrieving anything automatically or including it in
-  registration templates/shared links.
+- Explicit **Remember connection for this session** and **Forget session
+  connection** controls (`^web-remember-connection`, `^remember-connection`).
+  Restore a validated loopback connection in tab-scoped `sessionStorage` without
+  retrieving anything automatically or including it in registration
+  templates/shared links.
 - Test Firefox's optional
   [`protocol_handlers` extension manifest](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/protocol_handlers)
   route to an extension viewer (`^web-firefox-manifest`,
@@ -348,14 +342,14 @@ from page-resource tests: resource loading uses the loader or transformed gatewa
 | Brave / Opera on macOS, Windows, Linux | Shared Chromium source; branded-browser permission/store tests | Probe website/PWA support under default settings | Actual dispatch and browser-specific native-host discovery |
 | Safari on macOS | Built containing app, link adaptation and manual/native connection choices; no current keyword route | Feature detection and HTTPS fallback; no website API support promised | LaunchServices, Safari prompts, signing/notarization and real Safari tests |
 
-Delivery order: keyword input, explicit alias registration and extension viewer
-fallback are implemented; next validate installed browser/OS combinations and
-package the helper/Safari app. Dynamic adaptation, Firefox manifest handling and
-PWA installation can follow as separate increments. Record test and manual-check
-evidence in [TASKS.md](../TASKS.md) (`^gate-chrome-edge`, `^gate-firefox`,
-`^gate-brave-opera`, `^gate-safari`). Every supported combination needs a
-recorded pass or a documented limitation before being advertised as
-release-ready.
+Delivery order: implementation and packaging milestones for extensions, web
+handlers (including optional Firefox manifest and Chromium PWA routes) and
+desktop helpers are complete; next acquire signing/notarization identities and
+validate installed browser/OS combinations using [VALIDATION.md](VALIDATION.md).
+Record test and manual-check evidence in [TASKS.md](../TASKS.md)
+(`^gate-chrome-edge`, `^gate-firefox`, `^gate-brave-opera`, `^gate-safari`).
+Every supported combination needs a recorded pass or a documented limitation
+before being advertised as release-ready.
 
 ### Cooperating pages
 
@@ -579,7 +573,9 @@ separate signed-containing-app process.
 
 ## Public HTTPS fallback
 
-The site's [URI resolver](../resolve.html) extracts inline content and verifies
+The [URI resolver](../resolve.html) (published at
+[`https://256t.org/resolve.html`](https://256t.org/resolve.html) directly from
+this repository) extracts inline content and verifies
 bytes from public CORS-enabled providers without installation. Its optional
 connection field uses the desktop resolver for selected private/local providers.
 The resolver also accepts the compatibility alias `web+tcontent:<CID>[.suffix]`.

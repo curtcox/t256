@@ -5,7 +5,7 @@ the only record of what is done, in progress and left.
 [browser-support/README.md](browser-support/README.md) holds the architecture, protocol constraints,
 browser coverage targets and acceptance criteria. Agents: see "Work tracking" in [AGENTS.md](AGENTS.md).
 
-Migrated from [256t.org/browser-support](https://github.com/curtcox/256t.org/tree/main/browser-support) on 2026-12-16 as the standalone home for t256 browser and desktop support.
+Migrated from [curtcox/256t.org](https://github.com/curtcox/256t.org) on 2026-12-16 as the standalone home for t256 browser and desktop support.
 
 - @curt Owner can:decide,review,release,secrets,ops,legal,manual-test
 - @claude Coding agent can:python,js,html,css,shell,tests,docs
@@ -132,6 +132,6 @@ One task per declared deviation or pending audit item in AGENTS.md ("Ecosystem p
 - [x] Audit cache-write verification in the desktop helper and extensions against PRINCIPLES.md §6.2 ^audit-cache-write needs:python,js,tests #principles who:claude done:2026-12-16
   Carried over from 256t.org's audit-rest for the browser-support scope; update AGENTS.md once verified.
   Audited helper and extensions: added CID+byte verification directly in Resolver.store() with unit test test_cache_write_verifies_cid_and_bytes (51/51 Python tests pass); confirmed extensions do not cache CID bytes.
-- [ ] Update 256t.org/browser-support and 256t.org/TASKS.md to point to curtcox/t256 ^upstream-256t-org-handoff who:curt needs:decide,ops #external
+- [x] Update 256t.org/browser-support and 256t.org/TASKS.md to point to curtcox/t256 ^upstream-256t-org-handoff who:curt needs:decide,ops #external done:2026-12-16
   In repository curtcox/256t.org: decide whether to archive or slim down browser-support/ once this standalone repository is active.
-  Owner decided 2026-12-16: keep 256t.org/browser-support as-is until manual release gates pass.
+  Owner approved on 2026-12-16: deleted duplicate browser-support/, resolve.html, browser-support.yml, and stale i18n copies from 256t.org; updated 256t.org README.md/AGENTS.md/TASKS.md/DEPLOYMENT.md/i18n to treat curtcox/t256 as system of record and wired 256t.org deploy workflows to fetch resolve.html, resolve.webmanifest, browser-support/web/, and build t256-desktop.zip from curtcox/t256.
