@@ -79,8 +79,9 @@ Migrated from [256t.org/browser-support](https://github.com/curtcox/256t.org/tre
   Native manifests allow only the specified extension ID.
 - [x] Run Python helper, gateway and registration unit tests on macOS, Windows and Linux in CI ^os-unit-ci done:2026-10-14 #os-helper
   Configured in .github/workflows/browser-support.yml.
-- [/] Improve launch feedback and destination selection in desktop helper ^os-launch-feedback after:os-native-host needs:python,js,tests #os-helper who:claude
+- [x] Improve launch feedback and destination selection in desktop helper ^os-launch-feedback after:os-native-host needs:python,js,tests #os-helper who:claude done:2026-12-16
   Distinguish invalid URI, missing provider/auth, blocked browser launch and expired connection; open in requesting extension when available with default browser/gateway fallback.
+  Added typed LaunchError codes (invalid_uri, missing_provider, auth_required, browser_launch_blocked, expired_connection) in desktop.py/server.py/loader.mjs and extension-vs-browser destination selection in dispatch()/background.js; 52/52 Python and 19/19 Node tests pass.
 - [ ] Package standalone desktop helper runtime with install, update and removal UI for macOS, Windows and Linux ^os-standalone-packages after:os-launch-feedback needs:python,shell,tests,docs #os-helper #packaging
   Keep the existing Python source package (t256-desktop.zip) usable; test spaces/non-ASCII paths, moved installs, existing handler ownership and uninstall after default-handler changes.
 - [ ] Acquire macOS and Windows code-signing and notarization identities ^os-signing-identities who:curt needs:secrets,ops #os-helper #external

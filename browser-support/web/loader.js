@@ -339,6 +339,7 @@ class T256Client {
       if (!response.ok) {
         const details = await response.json().catch(() => ({}));
         const error = new Error(typeof details?.error === 'string' ? details.error : `t256 resolver returned HTTP ${response.status}`);
+        if (typeof details?.code === 'string') error.code = details.code;
         error.failures = Array.isArray(details?.failures) ? details.failures : [];
         throw error;
       }

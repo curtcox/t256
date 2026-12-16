@@ -188,5 +188,10 @@
   "Invalid helper address": "Endereço do auxiliar inválido",
   "Use this on an HTTP(S) page": "Use isto em uma página HTTP(S)",
   "Use an HTTPS viewer URL or a local resolver page, without credentials, query or fragment": "Use uma URL de visualizador HTTPS ou uma página local do resolvedor, sem credenciais, consulta ou fragmento",
-  "Provider access or retrieval failed (HTTP {status})": "Falha no acesso ou na obtenção pelo provedor (HTTP {status})"
+  "Provider access or retrieval failed (HTTP {status})": "Falha no acesso ou na obtenção pelo provedor (HTTP {status})",
+  "Provider authentication is missing or was rejected": "A autenticação do provedor está ausente ou foi rejeitada",
+  "No enabled content providers are configured": "Nenhum provedor de conteúdo habilitado está configurado",
+  "Browser launch was blocked or no default browser is available": "A abertura do navegador foi bloqueada ou não há navegador padrão disponível",
+  "Helper connection expired; restart or reopen from helper settings": "A conexão com o auxiliar expirou; reinicie ou reabra a partir das configurações do auxiliar",
+  "Unsupported launch destination": "Destino de abertura não suportado"
 }

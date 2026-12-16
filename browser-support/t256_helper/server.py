@@ -192,7 +192,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(502, {"error": "Index could not be read"})
         route = parts.path.split("/")
         if len(route) < 4 or route[1] != "s" or not self.content_access(route[2]):
-            return self.json(403, {"error": "A valid content access capability is required"})
+            return self.json(403, {"error": "A valid content access capability is required", "code": "expired_connection"})
         token, operation = route[2:4]
         self.opaque_content = self.headers.get("Origin") == "null"
         try:
@@ -236,11 +236,14 @@ class Handler(BaseHTTPRequestHandler):
                         return self.response(206, content[start:end + 1], mime, headers)
             return self.response(200, content, mime, headers)
         except ResolutionError as error:
-            self.json(404, {"error": str(error), "failures": error.failures})
+            auth = any(item.get("code") in ("auth_missing", "auth_unavailable", "http_401", "http_403") for item in error.failures)
+            has_enabled = any(provider.get("enabled", True) for provider in self.server.resolver.config.get("providers", []))
+            code = "auth_required" if auth else "missing_provider" if not has_enabled else "provider_unavailable"
+            self.json(404, {"error": str(error), "code": code, "failures": error.failures})
         except (ValueError, UnicodeError) as error:
-            self.json(400, {"error": str(error)})
+            self.json(400, {"error": str(error), "code": "invalid_uri"})
         except (OSError, RuntimeError):
-            self.json(502, {"error": "Provider retrieval failed"})
+            self.json(502, {"error": "Provider retrieval failed", "code": "provider_error"})
 
     def do_POST(self):
         if not self.valid_host() or not self.admin():
@@ -275,7 +278,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(200, {"uri": uri.text, "length": uri.length, "type": media_type(uri), **provenance})
             return self.json(404, {"error": "Unknown management operation"})
         except ResolutionError as error:
-            self.json(404, {"error": str(error), "failures": error.failures})
+            auth = any(item.get("code") in ("auth_missing", "auth_unavailable", "http_401", "http_403") for item in error.failures)
+            has_enabled = any(provider.get("enabled", True) for provider in self.server.resolver.config.get("providers", []))
+            code = "auth_required" if auth else "missing_provider" if not has_enabled else "provider_unavailable"
+            self.json(404, {"error": str(error), "code": code, "failures": error.failures})
         except (ValueError, KeyError, StopIteration) as error:
             self.json(400, {"error": str(error) or "Provider not found"})
         except (OSError, RuntimeError):

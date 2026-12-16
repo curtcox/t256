@@ -3,14 +3,28 @@ const api = globalThis.browser ?? chrome;
 const msg = (key, english) => api.i18n?.getMessage?.(key) || english;
 const native = async message => {
   const result = await api.runtime.sendNativeMessage('org.t256.helper', message);
-  if (result?.error) throw new Error(result.error);
+  if (result?.error) {
+    const details = Array.isArray(result.failures) ? result.failures.map(item => `\n${item.provider}: ${item.reason}`).join('') : '';
+    const error = new Error(result.error + details);
+    if (typeof result.code === 'string') error.code = result.code;
+    error.failures = Array.isArray(result.failures) ? result.failures : [];
+    throw error;
+  }
   return result;
 };
 async function openNative(message) {
-  const result = await native(message);
+  const payload = message.action === 'open' || message.action === 'settings' ? { destination: 'extension', ...message } : message;
+  const result = await native(payload);
   const url = new URL(result.url);
   if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1') throw new Error('Invalid helper address');
-  await api.tabs.create({ url: result.url });
+  if (result.destination !== 'browser') {
+    try { await api.tabs.create({ url: result.url }); }
+    catch {
+      const error = new Error('Browser launch was blocked or no default browser is available');
+      error.code = 'browser_launch_blocked';
+      throw error;
+    }
+  }
 }
 api.runtime.onInstalled.addListener(() => {
   if (!api.runtime.getManifest().permissions.includes('nativeMessaging')) return;

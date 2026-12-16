@@ -11,9 +11,11 @@ import time
 import unittest
 from unittest.mock import patch
 
-from t256_helper.desktop import native_host, ENTRY
+from urllib.error import HTTPError
+
+from t256_helper.desktop import LaunchError, dispatch, native_host, open_uri, running_gateway, ENTRY
 from t256_helper.install import launcher_text, native_manifest, install, uninstall
-from t256_helper.resolver import Resolver
+from t256_helper.resolver import ResolutionError, Resolver
 from t256_helper.uri import compute_cid
 
 
@@ -128,6 +130,77 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual(resolver.import_index("repo", {cid: "articles/example.md"}), 1)
             self.assertEqual(resolver.load_index("repo")[cid], "articles/example.md")
             with self.assertRaises(ValueError): resolver.import_index("repo", {cid: "../secret"})
+
+    def test_launch_feedback_distinguishes_failure_modes_and_destinations(self):
+        with tempfile.TemporaryDirectory() as directory:
+            resolver = Resolver(directory)
+            inline_uri = "t256:" + compute_cid(b"hello") + ".txt"
+            hashed_content = b"launch-feedback-content-" + b"z" * 100
+            hashed_uri = "t256:" + compute_cid(hashed_content) + ".txt"
+            runtime = {
+                "origin": "http://127.0.0.1:25600",
+                "view": "view-token",
+                "admin": "admin-token",
+                "settings_url": "http://127.0.0.1:25600/#admin-token",
+            }
+            # 1. Invalid URI
+            with self.assertRaises(LaunchError) as invalid:
+                open_uri(resolver, "t256://bad")
+            self.assertEqual(invalid.exception.code, "invalid_uri")
+
+            # 2. Missing enabled provider (non-inline, uncached)
+            disabled = dict(resolver.config)
+            disabled["providers"] = [{"id": "hashbin", "type": "http", "url": "https://256t.us", "enabled": False}]
+            resolver.configure(disabled)
+            with self.assertRaises(LaunchError) as missing:
+                open_uri(resolver, hashed_uri)
+            self.assertEqual(missing.exception.code, "missing_provider")
+
+            # Inline still succeeds with no enabled providers; destination='extension' skips OS browser launch.
+            opened = []
+            with patch("t256_helper.desktop.ensure_gateway", return_value=runtime):
+                result = dispatch(resolver, {"action": "open", "uri": inline_uri, "destination": "extension"}, opener=lambda u: opened.append(u) or True)
+                self.assertEqual(result["destination"], "extension")
+                self.assertEqual(opened, [])
+                # OS browser fallback launches via opener.
+                fallback = dispatch(resolver, {"action": "open", "uri": inline_uri, "destination": "browser"}, opener=lambda u: opened.append(u) or True)
+                self.assertEqual(fallback["destination"], "browser")
+                self.assertEqual(len(opened), 1)
+                # 3. Blocked browser launch
+                with self.assertRaises(LaunchError) as blocked:
+                    open_uri(resolver, inline_uri, destination="browser", opener=lambda _: False)
+                self.assertEqual(blocked.exception.code, "browser_launch_blocked")
+                self.assertNotIn("view-token", str(blocked.exception))
+
+            # 4. Missing provider authentication on verify=True
+            authed = dict(resolver.config)
+            authed["providers"] = [{"id": "private", "type": "github", "repo": "owner/repo", "token_env": "MISSING_T256_TEST_TOKEN", "enabled": True}]
+            resolver.configure(authed)
+            auth_err = ResolutionError([{"provider": "private", "code": "auth_missing", "reason": "Selected credential environment variable is not set"}])
+            with patch.object(resolver, "resolve", side_effect=auth_err):
+                with self.assertRaises(LaunchError) as auth:
+                    open_uri(resolver, hashed_uri, verify=True)
+                self.assertEqual(auth.exception.code, "auth_required")
+                self.assertEqual(auth.exception.failures[0]["code"], "auth_missing")
+
+            # 5. Expired helper connection (HTTP 403 on runtime validation & grant)
+            (Path(directory) / "runtime.json").write_text(json.dumps(runtime), encoding="utf-8")
+            forbidden = HTTPError(runtime["origin"] + "/api/config", 403, "Forbidden", {}, None)
+            with patch("t256_helper.desktop.urlopen", side_effect=forbidden):
+                with self.assertRaises(LaunchError) as expired:
+                    running_gateway(resolver)
+                self.assertEqual(expired.exception.code, "expired_connection")
+
+            # 6. Native framing preserves typed LaunchError code and failures
+            incoming = json.dumps({"action": "open", "uri": "t256://bad"}).encode()
+            packet = struct.pack("=I", len(incoming)) + incoming
+            output = io.BytesIO()
+            native_host(resolver, io.BytesIO(packet), output)
+            output.seek(0)
+            length = struct.unpack("=I", output.read(4))[0]
+            response = json.loads(output.read(length))
+            self.assertEqual(response["code"], "invalid_uri")
+            self.assertIn("error", response)
 
 
 if __name__ == "__main__": unittest.main()

@@ -52,6 +52,7 @@ def main():
     serve.add_argument("--open", action="store_true", help="Open the settings page")
     open_command = commands.add_parser("open", help="Open a t256 URI in the local browser gateway")
     open_command.add_argument("uri")
+    open_command.add_argument("--verify", action="store_true", help="Verify provider resolution before opening the browser")
     native = commands.add_parser("native", help="Browser native messaging host")
     native.add_argument("browser_args", nargs=argparse.REMAINDER, help=argparse.SUPPRESS)
     commands.add_parser("settings", help="Open settings, starting the helper if necessary")
@@ -108,12 +109,11 @@ def main():
             from .server import serve
             serve(resolver, args.port, args.open)
         elif args.command in ("open", "native", "settings"):
-            from .desktop import open_uri, native_host, ensure_gateway
-            if args.command == "open": open_uri(resolver, args.uri)
+            from .desktop import open_uri, native_host, ensure_gateway, launch_browser
+            if args.command == "open": open_uri(resolver, args.uri, verify=args.verify)
             elif args.command == "native": native_host(resolver)
             else:
-                import webbrowser
-                webbrowser.open(ensure_gateway(resolver)["settings_url"])
+                launch_browser(ensure_gateway(resolver)["settings_url"])
         elif args.command == "stop":
             import signal
             from .desktop import running_gateway
@@ -124,7 +124,11 @@ def main():
             from .install import install, uninstall
             install(resolver, args.browser, args.extension_id) if args.command == "install" else uninstall(resolver)
     except (OSError, ValueError, StopIteration, RuntimeError, subprocess.SubprocessError) as error:
-        print("t256: " + (str(error) or "Provider not found"), file=sys.stderr)
+        code = getattr(error, "code", None)
+        prefix = f"t256 [{code}]: " if code else "t256: "
+        print(prefix + (str(error) or "Provider not found"), file=sys.stderr)
+        for failure in getattr(error, "failures", ()):
+            print(f"  {failure.get('provider', 'provider')}: {failure.get('reason', 'Provider retrieval failed')}", file=sys.stderr)
         return 1
     return 0
 

@@ -105,8 +105,15 @@ test('built extension keyword accepts CIDs/full URIs and rejects invalid input b
         events.entered(input);
         await new Promise(resolve => setImmediate(resolve));
         assert.equal(messages.at(-1).uri, expected);
+        assert.equal(messages.at(-1).destination, 'extension');
         assert.equal(opened.at(-1).url, `http://127.0.0.1:25600/view/${expected.slice(5)}`);
       }
+      // Verify blocked tab launch reports browser_launch_blocked via runtime.onMessage.
+      api.tabs.create = async () => { throw new Error('Tab creation blocked'); };
+      const blockedReply = await new Promise(resolve => {
+        events.message({ action: 'open', uri: 't256:AAAAAAAFaGVsbG8.txt' }, { id: api.runtime.id }, resolve);
+      });
+      assert.match(blockedReply.error, /Browser launch was blocked/);
     }
   } finally { await rm(destination, { recursive: true, force: true }); }
 });

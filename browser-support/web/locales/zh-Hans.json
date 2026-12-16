@@ -188,5 +188,10 @@
   "Invalid helper address": "助手地址无效",
   "Use this on an HTTP(S) page": "请在 HTTP(S) 页面上使用此功能",
   "Use an HTTPS viewer URL or a local resolver page, without credentials, query or fragment": "请使用 HTTPS 查看器 URL 或本地解析器页面，不能带凭据、查询参数或片段",
-  "Provider access or retrieval failed (HTTP {status})": "提供方访问或获取失败（HTTP {status}）"
+  "Provider access or retrieval failed (HTTP {status})": "提供方访问或获取失败（HTTP {status}）",
+  "Provider authentication is missing or was rejected": "提供方身份验证缺失或被拒绝",
+  "No enabled content providers are configured": "未配置已启用的内容提供方",
+  "Browser launch was blocked or no default browser is available": "浏览器启动被阻止，或没有可用的默认浏览器",
+  "Helper connection expired; restart or reopen from helper settings": "助手连接已过期；请重启助手或从助手设置重新打开",
+  "Unsupported launch destination": "不支持的启动目标"
 }
