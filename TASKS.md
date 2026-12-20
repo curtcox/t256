@@ -135,3 +135,40 @@ One task per declared deviation or pending audit item in AGENTS.md ("Ecosystem p
 - [x] Update 256t.org/browser-support and 256t.org/TASKS.md to point to curtcox/t256 ^upstream-256t-org-handoff who:curt needs:decide,ops #external done:2026-12-16
   In repository curtcox/256t.org: decide whether to archive or slim down browser-support/ once this standalone repository is active.
   Owner approved on 2026-12-16: deleted duplicate browser-support/, resolve.html, browser-support.yml, and stale i18n copies from 256t.org; updated 256t.org README.md/AGENTS.md/TASKS.md/DEPLOYMENT.md/i18n to treat curtcox/t256 as system of record and wired 256t.org deploy workflows to fetch resolve.html, resolve.webmanifest, browser-support/web/, and build t256-desktop.zip from curtcox/t256.
+
+## 6. Single source of truth and module boundaries
+
+From the 2026-12-20 architecture review: shared constants and rules are restated in several files and languages, and dispatch is written as long conditional chains. Each fact should live in one declarative place, and copies that must exist in two languages should be checked against each other.
+
+- [ ] Add cross-language parity tests for URI grammar, MIME table, language negotiation and defaults ^sst-parity-tests who:claude needs:python,js,tests #architecture
+  uri.py vs uri.mjs regex and MIME tables, i18n.py vs i18n.mjs negotiate(), and 64 MiB/20 s/port 25600/https://256t.us defaults are restated with no check that they agree; only loader.js drift is checked in CI.
+- [ ] Move protocol constants and defaults into one declarative spec file read by Python and inlined by the JS build ^sst-spec-file after:sst-parity-tests who:claude needs:python,js,tests #architecture
+  Covers URI grammar, MIME table, languages and aliases, size/time limits, port, default provider and web+tcontent alias (also repeated in build_extensions.py and pwa.mjs). Parity tests then compare against the spec.
+- [ ] Replace hand-written t256: regexes in extension scripts with the shared parser ^sst-extension-parser who:claude needs:js,tests #architecture #extension
+  Looser copies in extensions/shared/background.js:35 and content.js:81-82; uri.js (t256URI) is already bundled into every extension.
+- [ ] Define provider types in one registry that drives validation, CLI, retrieval and the settings UI ^sst-provider-registry who:claude needs:python,js,tests #architecture
+  folder/http/github/git and their required fields are restated in resolver.py:62-64, __main__.py:31,73, providers.py:107,140, settings.mjs:75-76 and settings.html. Registry entries: required field, options, indexable, retrieve function.
+- [ ] Replace validate_config's conditional chain with a declarative configuration schema ^sst-config-schema after:sst-provider-registry who:claude needs:python,tests #architecture
+  Keep the standard library only (no third-party runtime dependencies); error messages and the translated catalog keys must stay stable.
+- [ ] Make the helper's HTTP routes and served assets table-driven ^sst-server-routes who:claude needs:python,tests #architecture
+  server.py do_GET has four overlapping asset sets with separate MIME/CSP logic and an if-chain repeating admin checks. One table: path, access (public/admin/capability), handler, MIME, CSP; stop reaching into the repository with ASSETS.parents[1].
+- [ ] Declare provider failure codes, HTTP statuses and their mapping to client error codes in one table ^sst-failure-codes who:claude needs:python,js,tests #architecture
+  failure_details in resolver.py and the auth_required/missing_provider classification in server.py duplicate code lists; clients and locales should consume the same table.
+- [ ] Check or generate extension _locales against the web message catalogs ^sst-extension-locales who:claude needs:python,js,tests #architecture #i18n
+  extensions/shared/_locales/*/messages.json is a third catalog format; assert every language in the web catalogs has an extension locale and shared strings agree.
+- [ ] Replace globalThis.t256* coupling between extension scripts with an explicit, tested interface ^sst-extension-interfaces who:claude needs:js,tests #architecture #extension
+- [ ] Approve an AGENTS.md rule that constants and dispatch rules live only in the spec and registries ^sst-agents-rule after:sst-spec-file,sst-provider-registry who:curt needs:decide #architecture
+  Claude can draft the wording; adding a literal or branch outside the spec/registry would then be a review failure.
+
+## 7. Structural checks in build and release
+
+Tools in CI and release that would have flagged the section 6 issues, so new duplication, literals and bypassed module boundaries fail the build instead of accumulating.
+
+- [ ] Evaluate tools that detect duplication, banned literals, complexity and module-boundary violations ^tools-survey who:claude needs:python,js,docs #tooling
+  Candidates: jscpd or PMD CPD (clones across Python and JS), semgrep custom rules (literals outside the spec), ruff C901/PLR0912 and eslint complexity (long conditional chains), import-linter and dependency-cruiser (module contracts). Record choice, cost and baseline counts in browser-support/README.md.
+- [ ] Add clone detection to CI with a ratcheting baseline ^tools-duplication after:tools-survey who:claude needs:python,js,tests #tooling
+- [ ] Add CI rules forbidding spec constants and provider-type literals outside the spec file and registries ^tools-literal-rules after:tools-survey,sst-spec-file,sst-provider-registry who:claude needs:python,js,tests #tooling
+- [ ] Add complexity limits for Python and JS to CI with a ratcheting baseline ^tools-complexity after:tools-survey who:claude needs:python,js,tests #tooling
+- [ ] Enforce module-boundary contracts for the helper and web/extension code in CI ^tools-boundaries after:tools-survey who:claude needs:python,js,tests #tooling
+- [ ] Run the structural checks in the release workflow and block releases on regressions ^tools-release-gate after:tools-duplication,tools-literal-rules,tools-complexity,tools-boundaries who:claude needs:shell,tests #tooling #release
+  Wire into .github/workflows/release.yml and browser-support.yml; checkouts use plain git because the repository uses SHA-256 objects.
