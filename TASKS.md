@@ -172,3 +172,10 @@ Tools in CI and release that would have flagged the section 6 issues, so new dup
 - [ ] Enforce module-boundary contracts for the helper and web/extension code in CI ^tools-boundaries after:tools-survey who:claude needs:python,js,tests #tooling
 - [ ] Run the structural checks in the release workflow and block releases on regressions ^tools-release-gate after:tools-duplication,tools-literal-rules,tools-complexity,tools-boundaries who:claude needs:shell,tests #tooling #release
   Wire into .github/workflows/release.yml and browser-support.yml; checkouts use plain git because the repository uses SHA-256 objects.
+
+## Diagnostics
+
+- [ ] SubEtha releases its diagnostics client (its ^diag-client) ^diag-ready who:subetha #external
+- [ ] "Report a problem": send a diagnostic log through SubEtha ^diagnostics needs:tests who:claude after:diag-ready
+  Owner decisions 2026-12-22. An app sends a log only when the person agrees: they press "Report a problem", or accept the offer made after an error. They see exactly what will be sent first. Tokens, keys and message contents are always removed. Reports are encrypted on the sender's device; only the topic's owner, and agents the owner gives a read-only key, can read them. Everyone can report, signed in or not. An unpaid user can send 5 reports an hour and 20 a day from one device; a report sent in parts counts once.
+  Use SubEtha's diagnostics client, with this app's topic in its configuration (none in a fork until its owner sets one), and record this app's own steps and errors. Cover the resolver page, the extensions and the desktop helper. Leave out content and the addresses of pages visited. Test that reporting works signed out, that planted secrets are removed, and that nothing is sent without agreement. Disclose it where the app says what it sends.
