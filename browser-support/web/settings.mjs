@@ -1,4 +1,5 @@
 import { translator } from './i18n.mjs';
+import { createProblemReports, failureCodes, safeCode } from './problem-reports.mjs';
 
 const key = location.hash.slice(1);
 history.replaceState(null, '', '/');
@@ -7,11 +8,34 @@ const status = document.querySelector('#status');
 let config;
 let busy = false;
 let editing;
+// The helper keeps its own recent failures by code only; the page adds them when a report is opened.
+let lastProblem = 0;
+const problems = createProblemReports({
+  page: 'settings',
+  secrets: () => [key, document.querySelector('#connection').textContent, ...[...document.querySelectorAll('input:not([type="number"]):not([type="checkbox"])')].map(input => input.value),
+    ...(config?.providers ?? []).flatMap(provider => [provider.id, provider.path, provider.url, provider.repo, provider.token_env]), ...(config?.allowed_origins ?? [])],
+  before: async () => {
+    const response = await fetch('/api/problems', { headers: { Authorization: `Bearer ${key}` } });
+    if (!response.ok) return;
+    const helper = await response.json();
+    if (!lastProblem) problems.step('helper', { version: helper.version, python: helper.python, system: helper.system });
+    for (const item of helper.problems.filter(item => item.number > lastProblem)) {
+      problems.step('helper refused', { operation: item.operation, status: item.status, code: safeCode(item.code), kind: item.kind, providers: failureCodes(item.failures) || undefined, seconds_ago: item.seconds_ago });
+      lastProblem = item.number;
+    }
+    lastProblem ||= 0.5;
+  },
+});
+problems.start();
 const providerForm = document.querySelector('#add-provider');
 async function request(path, body) {
-  const response = await fetch(path, { method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const method = body ? 'POST' : 'GET', operation = path.split('?')[0];
+  let response;
+  try { response = await fetch(path, { method, headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); }
+  catch (error) { problems.request({ method, path: operation, code: 'no_answer' }); throw error; }
   const result = await response.json();
-  if (!response.ok) { const error = new Error(result.error); error.failures = result.failures ?? []; throw error; }
+  problems.request({ method, path: operation, status: response.status, code: result?.code });
+  if (!response.ok) { const error = new Error(result.error); error.failures = result.failures ?? []; error.code = result.code; error.status = response.status; throw error; }
   return result;
 }
 async function action(work) {
@@ -20,7 +44,11 @@ async function action(work) {
   for (const element of document.querySelectorAll('button, input[type="file"]')) element.disabled = true;
   status.textContent = t('Working…');
   try { const message = await work(); status.textContent = message ?? t('Ready. Content is verified before use.'); }
-  catch (error) { status.textContent = t.message(error.message); }
+  catch (error) {
+    // 400 is the helper refusing what was typed.
+    problems.failed(error, { offer: error.status !== 400 });
+    status.textContent = t.message(error.message);
+  }
   finally {
     busy = false;
     for (const element of document.querySelectorAll('button, input[type="file"]')) element.disabled = false;

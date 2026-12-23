@@ -1,2 +1,4 @@
 # Content-addressed fixtures must retain exactly the same bytes on every OS.
 cids/** -text
+# Vendored files are pinned by hash, so they keep their bytes too.
+browser-support/web/vendor/** -text

@@ -13,6 +13,8 @@ import shutil
 import tarfile
 import zipfile
 
+import problem_reports
+
 
 POSIX_RUN = """#!/bin/sh
 set -eu
@@ -55,6 +57,7 @@ WINDOWS_UNINSTALL = '@echo off\r\ncall "%~dp0t256.cmd" uninstall %*\r\n'
 
 
 def collect_runtime_files(root):
+    problem_reports.apply()
     files = [
         root / "resolve.html",
         root / "resolve.webmanifest",
@@ -62,6 +65,7 @@ def collect_runtime_files(root):
         root / "browser-support/run.py",
         root / "browser-support/build_extensions.py",
         root / "browser-support/build_loader.py",
+        root / "browser-support/problem_reports.py",
         root / "implementations/ecmascript/cid.js",
         root / "implementations/ecmascript/uri.mjs",
     ]

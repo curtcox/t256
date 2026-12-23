@@ -7,9 +7,11 @@ from pathlib import Path
 import shutil
 import zipfile
 from build_loader import uri_bundle
+import problem_reports
 
 
 def build(destination, firefox_protocol_handler=False, safari_native_app=False):
+    problem_reports.apply()
     source = Path(__file__).parent / "extensions/shared"
     firefox_extras = Path(__file__).parent / "extensions/firefox"
     for browser in ("chromium", "firefox", "safari"):
@@ -21,6 +23,13 @@ def build(destination, firefox_protocol_handler=False, safari_native_app=False):
         # The popup translates helper messages with the helper pages' catalogs.
         shutil.copy2(source.parents[1] / "web/i18n.mjs", target / "i18n.mjs")
         shutil.copytree(source.parents[1] / "web/locales", target / "locales", dirs_exist_ok=True)
+        for name in ("problem-reports.mjs", "problem-reports-config.mjs"):
+            shutil.copy2(source.parents[1] / "web" / name, target / name)
+        shutil.copytree(source.parents[1] / "web/vendor", target / "vendor", dirs_exist_ok=True)
+        if browser == "firefox":
+            # The manifest below tells Firefox that this extension sends no data. Reports
+            # stay off there until its owner decides to declare technicalAndInteraction.
+            (target / "problem-reports-config.mjs").write_text(problem_reports.OFF)
         manifest = json.loads((source / "manifest.json").read_text())
         if browser == "firefox":
             manifest["background"] = {"scripts": ["uri.js", "background.js"]}

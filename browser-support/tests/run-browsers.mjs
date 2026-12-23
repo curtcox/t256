@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import smoke from './browser-smoke.cjs';
 import { extensionSmoke } from './extension-smoke.mjs';
 import { protocolHandlerSmoke } from './protocol-handler-smoke.mjs';
+import { problemReportsSmoke } from './problem-reports-smoke.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const state = await realpath(await mkdtemp(path.join(tmpdir(), 't256-browser-test-')));
@@ -32,7 +33,8 @@ try {
       const page = await browser.newPage(); page.setDefaultTimeout(15000);
       const result = await smoke(page, runtime, fixture);
       await protocolHandlerSmoke(page, runtime, fixture);
-      console.log(`${name} ${browser.browser().version()}: images, script order, CSS imports, modules, dynamic declarations, workers, public resolver, and browser-link handling passed`);
+      await problemReportsSmoke(browser, runtime, fixture);
+      console.log(`${name} ${browser.browser().version()}: images, script order, CSS imports, modules, dynamic declarations, workers, public resolver, browser-link handling, and problem reports passed`);
     } finally { await browser.close(); }
     if (name === 'chromium') {
       await extensionSmoke(chromium, root, state, runtime, fixture);

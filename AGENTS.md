@@ -24,6 +24,15 @@ Pushing to `main` runs the CI workflows in `.github/workflows/tasks.yml` and `.g
 This repository uses SHA-256 git objects (`git rev-parse --show-object-format` is `sha256`), so workflows check out
 with plain `git` instead of `actions/checkout`.
 
+## Problem reports
+
+- Never commit a topic to `browser-support/web/problem-reports-config.mjs`: builds write it from
+  `T256_PROBLEM_REPORTS` ([README](browser-support/README.md#problem-reports)).
+- Record fixed names and codes only. Content, identifiers, provider names or addresses, connection
+  URLs, origins and page addresses never enter a report. Add a new error wording to `KNOWN` in
+  `web/problem-reports.mjs` only when it is fixed text.
+- `browser-support/web/vendor/` is never edited; a test checks its hashes.
+
 ## Work tracking
 
 Work is tracked in [TASKS.md](TASKS.md), a

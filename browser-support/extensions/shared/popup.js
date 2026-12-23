@@ -8,6 +8,15 @@ for (const element of document.querySelectorAll('[data-i18n]')) element.textCont
 for (const element of document.querySelectorAll('[data-i18n-placeholder]')) element.placeholder = msg(element.dataset.i18nPlaceholder, element.placeholder);
 const english = { message: value => value };
 const helperMessages = import('./i18n.mjs').then(module => module.translator(document.documentElement.lang)).catch(() => english);
+// "Report a problem" needs no permission: SubEtha accepts requests from any origin. Off without a topic.
+const problems = import('./problem-reports.mjs').then(module => {
+  const reports = module.createProblemReports({
+    page: 'extension', version: api.runtime.getManifest().version,
+    secrets: () => ['#uri', '#base', '#viewer'].map(field => document.querySelector(field).value.trim()),
+  });
+  reports.start();
+  return reports;
+}).catch(() => null);
 const message = async value => {
   const result = await api.runtime.sendMessage(value);
   if (result?.error) throw new Error(result.error);
@@ -17,6 +26,7 @@ async function action(work, needsHelper = true) {
   status.textContent = msg('working', 'Working…');
   try { const result = await work(); status.textContent = typeof result === 'string' ? result : msg('ready', 'Ready.'); }
   catch (error) {
+    void problems.then(reports => reports?.failed(error));
     const t = await helperMessages;
     status.textContent = t.message(error.message) + (needsHelper ? '\n' + msg('installHint', 'Install the native host or copy a website connection URL from the running helper.') : '');
   }

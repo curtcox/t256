@@ -152,5 +152,11 @@
   },
   "omniboxInvalid": {
     "message": "请输入有效的 CID 或 t256 URI，后面可以跟文件后缀"
+  },
+  "reportProblem": {
+    "message": "报告问题"
+  },
+  "reportHint": {
+    "message": "发送之前，您会看到将要发送的全部内容。报告不包含内容、标识符、提供方名称和网页地址。"
   }
 }

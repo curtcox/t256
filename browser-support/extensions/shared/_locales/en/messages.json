@@ -152,5 +152,11 @@
   },
   "omniboxInvalid": {
     "message": "Enter a valid CID or t256 URI, optionally followed by a file suffix"
+  },
+  "reportProblem": {
+    "message": "Report a problem"
+  },
+  "reportHint": {
+    "message": "You see exactly what will be sent before you send it. Content, identifiers, provider names and page addresses are left out."
   }
 }

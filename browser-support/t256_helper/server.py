@@ -1,19 +1,25 @@
 """Loopback-only gateway. Management and content capabilities are separate."""
 
+from collections import deque
 import hashlib
 import hmac
+import itertools
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from socketserver import TCPServer
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import secrets
 import signal
+import sys
 import threading
+import time
 from urllib.parse import parse_qs, quote, urlsplit
 import webbrowser
 
+from . import __version__
 from .i18n import LANGUAGES, negotiate, translate_html
 from .install import install as install_registration, registration_status, uninstall as uninstall_registration
 from .resolver import ResolutionError, save_json
@@ -22,6 +28,10 @@ from .uri import media_type, parse_uri
 
 
 ASSETS = Path(__file__).resolve().parents[1] / "web"
+REPORT_ASSETS = ("problem-reports.mjs", "problem-reports-config.mjs", "vendor/subetha/reports.js")
+API_OPERATIONS = frozenset("/api/" + name for name in (
+    "config", "cache", "cache/clear", "registration", "registration/install", "registration/uninstall",
+    "index", "import-index", "grant", "open", "check"))
 
 
 def byte_range(value, length):
@@ -67,6 +77,9 @@ class Gateway(ThreadingHTTPServer):
         self.admin = secrets.token_urlsafe(32)
         self.view = secrets.token_urlsafe(32)
         self.settings_url = self.origin + "/#" + self.admin
+        # For "Report a problem" in the settings page: memory only, and only fixed names and codes.
+        self.problems = deque(maxlen=50)
+        self.problem_numbers = itertools.count(1)
 
     def grant(self, origin):
         if not isinstance(origin, str):
@@ -110,7 +123,25 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(content)
         self.close_connection = True
 
+    def record_problem(self, status, value):
+        """Keep what failed, never which content, provider, path or website it was for."""
+        path = urlsplit(self.path).path
+        route = path.split("/")
+        if path in API_OPERATIONS:
+            operation = path
+        elif len(route) > 3 and route[1] == "s" and route[3] in ("resolve", "resource", "view", "raw"):
+            operation = "content/" + route[3]
+        else:
+            return
+        kind = sys.exc_info()[0]
+        self.server.problems.append({
+            "number": next(self.server.problem_numbers), "time": time.monotonic(), "operation": operation, "status": status,
+            "code": value.get("code"), "kind": kind.__name__ if kind else None,
+            "failures": [{"code": item.get("code")} for item in value.get("failures", [])]})
+
     def json(self, status, value):
+        if status in (400, 404, 502):
+            self.record_problem(status, value)
         self.response(status, json.dumps(value).encode("utf-8"))
 
     def valid_host(self):
@@ -150,10 +181,11 @@ class Handler(BaseHTTPRequestHandler):
         if parts.path == "/health":
             return self.json(200, {"service": "t256-helper", "version": 1})
         assets = {"/": "settings.html", "/settings.mjs": "settings.mjs", "/loader.mjs": "loader.mjs", "/loader.js": "loader.js", "/demo.html": "demo.html", "/demo.js": "demo.js", "/i18n.mjs": "i18n.mjs"}
+        assets.update({"/" + name: name for name in REPORT_ASSETS})
         locales = {"/locales/" + language + ".json" for language in LANGUAGES}
         cid_assets = {"/implementations/ecmascript/cid.js", "/implementations/ecmascript/uri.mjs"}
         public_assets = {"/resolve.html", "/resolve.webmanifest", "/browser-support/web/resolver.mjs", "/browser-support/web/web-client.mjs", "/browser-support/web/loader.mjs", "/browser-support/web/protocol-handler.mjs", "/browser-support/web/connection-preference.mjs", "/browser-support/web/pwa.mjs", "/browser-support/web/i18n.mjs", "/browser-support/web/icon-192.png", "/browser-support/web/icon-512.png"}
-        public_assets |= {"/browser-support/web" + path for path in locales}
+        public_assets |= {"/browser-support/web" + path for path in locales} | {"/browser-support/web/" + name for name in REPORT_ASSETS}
         if parts.path in public_assets:
             path = ASSETS.parents[1] / parts.path.lstrip("/")
             mime = {".html": "text/html; charset=utf-8", ".json": "application/json; charset=utf-8", ".webmanifest": "application/manifest+json; charset=utf-8", ".png": "image/png"}.get(path.suffix, "text/javascript; charset=utf-8")
@@ -169,6 +201,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(404, {"error": "Asset not found"})
             mime = "text/html; charset=utf-8" if path.suffix == ".html" else "text/javascript; charset=utf-8"
             headers = {"Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"}
+            if parts.path == "/":
+                # The settings page sends a problem report when the person presses Send.
+                headers["Content-Security-Policy"] += "; connect-src 'self' https://subetha.us"
             if parts.path == "/demo.html":
                 headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' blob: 'unsafe-inline'; img-src 'self' blob:; worker-src blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
             content = path.read_bytes()
@@ -179,6 +214,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.response(200, content, mime, headers)
         if parts.path == "/api/config":
             return self.json(200, self.server.resolver.config) if self.admin() else self.json(403, {"error": "Management access required"})
+        if parts.path == "/api/problems":
+            if not self.admin():
+                return self.json(403, {"error": "Management access required"})
+            now = time.monotonic()
+            problems = [{**{key: value for key, value in item.items() if key != "time"}, "seconds_ago": round(now - item["time"])}
+                        for item in list(self.server.problems)]
+            return self.json(200, {"version": __version__, "python": platform.python_version(),
+                                   "system": platform.system(), "problems": problems})
         if parts.path == "/api/cache":
             return self.json(200, self.server.resolver.cache_stats()) if self.admin() else self.json(403, {"error": "Management access required"})
         if parts.path == "/api/registration":

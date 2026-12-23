@@ -209,5 +209,7 @@
   "OS handler is installed, but the helper or Python path changed. Select Install or update OS handler.": "O manipulador do sistema está instalado, mas o caminho do auxiliar ou do Python mudou. Selecione Instalar ou atualizar manipulador do sistema.",
   "OS handler is installed for this helper.": "O manipulador do sistema está instalado para este auxiliar.",
   "Installed or updated per-user t256 OS handler.": "Manipulador do sistema t256 por usuário instalado ou atualizado.",
-  "Removed per-user t256 OS handler. Settings and verified cache were retained.": "Manipulador do sistema t256 por usuário removido. As configurações e o cache verificado foram mantidos."
+  "Removed per-user t256 OS handler. Settings and verified cache were retained.": "Manipulador do sistema t256 por usuário removido. As configurações e o cache verificado foram mantidos.",
+  "Report a problem": "Relatar um problema",
+  "You see exactly what will be sent before you send it. Content, identifiers, provider names and page addresses are left out.": "Você vê exatamente o que será enviado antes de enviar. Conteúdo, identificadores, nomes de provedores e endereços de páginas ficam de fora."
 }

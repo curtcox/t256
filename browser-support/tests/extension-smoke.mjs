@@ -3,6 +3,8 @@ import { cp, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createServer } from 'node:http';
 import { execFileSync } from 'node:child_process';
+import { readAndSend } from './problem-reports-smoke.mjs';
+import { reportsRelay } from './reports-relay.mjs';
 
 export async function extensionSmoke(chromium, root, state, runtime, fixture) {
   const site = createServer((request, response) => { response.writeHead(200, { 'Content-Type': 'text/html' }); response.end('<!doctype html><body></body>'); });
@@ -172,6 +174,25 @@ export async function extensionSmoke(chromium, root, state, runtime, fixture) {
     assert.equal(await viewer.locator('#download').isHidden(), true);
     await page.goto(origin + '/links');
     const tab = await worker.evaluate(async origin => (await chrome.tabs.query({})).find(item => item.url === origin + '/links'), origin);
+    // No topic: no button. With one, a report needs no permission beyond the ones the extension has.
+    assert.equal(await popup.locator('#report-problem').isHidden(), true);
+    const relay = await reportsRelay();
+    await relay.attach(context);
+    await writeFile(path.join(extension, 'problem-reports-config.mjs'), `export default ${JSON.stringify(relay.setting)};`);
+    const reporting = await context.newPage();
+    await reporting.goto(new URL('popup.html', worker.url()).href);
+    await reporting.locator('#report-problem').waitFor();
+    await reporting.locator('#base').fill('http://127.0.0.1:1/s/private-capability?x');
+    await reporting.locator('#uri').fill('t256:AAAAAAAFaGVsbG8.txt');
+    await reporting.locator('#open').click();
+    await reporting.locator('#status').filter({ hasText: 'Invalid helper connection URL' }).waitFor();
+    await reporting.locator('#report-problem').click();
+    const report = await readAndSend(reporting, relay, 'Opening t256:AAAAAAAFaGVsbG8.txt with http://127.0.0.1:1/s/private-capability?x failed');
+    for (const secret of ['AAAAAAAF', 'aGVsbG8', 'private', '127.0.0.1', origin, 'chrome-extension']) assert.ok(!report.includes(secret), `The report holds ${secret}`);
+    assert.equal(JSON.parse(report).page, '/extension');
+    assert.match(report, /"button": "open"/);
+    assert.match(report, /Invalid helper connection URL/);
+    await reporting.close();
     // An extension page used as a popup is itself the active tab in automation.
     // Route the active-tab query to the website, as a real toolbar popup would.
     await popup.evaluate(tab => { chrome.tabs.query = async () => [tab]; }, tab);

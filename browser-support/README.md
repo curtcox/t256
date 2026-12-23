@@ -651,6 +651,56 @@ The helper uses `https://256t.us/<CID>` and applies the suffix locally, includin
 compound suffixes. HTTP failures, including 404/451/429, participate in provider
 fallback. Publishing/authentication APIs are outside this read-only resolver.
 
+## Problem reports
+
+The resolver page, the helper's settings page and the extension popup can show
+**Report a problem**, and offer it after something fails. Reporting is off unless
+whoever builds a copy sets a topic of their own: then there is no button, and
+nothing is recorded anywhere but in the page's memory.
+
+A person sees the whole report first, and it is sent only when they press *Send
+report*. It works without signing in. It is encrypted in the browser to the topic
+owner's public key and sent to `https://subetha.us`, which cannot read it.
+
+- **In a report:** the version, browser, language and screen size; which buttons
+  were pressed; the helper's version, operating system and Python version; the
+  helper operations that failed, with their status and error code; error texts that
+  are fixed wordings of ours or the browser's; and what the person adds.
+- **Never in a report:** content, content identifiers, provider names, paths and
+  addresses, credentials, connection URLs, website origins, the addresses of pages
+  visited, and any other error text, because it may quote one of these. The same
+  values are removed from what the person types where they can be recognized.
+
+The helper keeps its last 50 failures in memory for its settings page, as fixed
+names and codes only. It sends nothing itself. A failure before the settings page
+can open, such as in the command line, has no report.
+
+To turn it on for the copies you build:
+
+1. Make a topic: `subetha reports init @you/t256-reports`. It prints the topic, its
+   public key and how many days it keeps a report. Keep the private key to yourself.
+2. Build with those in `T256_PROBLEM_REPORTS`, as JSON with exactly these fields:
+
+   ```sh
+   export T256_PROBLEM_REPORTS='{"topic":"@you/t256-reports","key":{"kty":"EC","crv":"P-256","x":"…","y":"…"},"days":30}'
+   python3 browser-support/build_distribution.py
+   ```
+
+`build_distribution.py`, `build_packages.py` and `build_extensions.py` write it to
+`web/problem-reports-config.mjs` before they package anything; `problem_reports.py`
+does only that. A wrong value, or a private key, stops the build. Never commit the
+file they change: a fork must not send its reports to you, and a test checks that
+the committed one is empty. A site that deploys `resolve.html` and `web/` from a
+checkout sets the variable on the step that runs `build_distribution.py`. If it has a
+Content Security Policy, `connect-src` needs `https://subetha.us`; without that the
+report cannot be sent, but the person can still copy or save it.
+
+The extension needs no new permission. The Firefox package stays off whatever the
+variable says: its manifest tells Firefox that it transmits no data, and reporting
+would mean declaring `technicalAndInteraction` instead.
+
+The client is [vendored](web/vendor/subetha/README.md) and pinned by its hash.
+
 ## Validation
 
 These commands apply to the source checkout; the small downloadable runtime
