@@ -168,6 +168,7 @@ From the 2026-12-20 architecture review: shared constants and rules are restated
   Three built scripts (background.js, popup.js, page.js) replace five hand-kept injection lists. Only page.js enters websites; it exposes one object, t256Page, declared in page.mjs. tests/extension.test.mjs runs the built scripts and checks that every function the popup and background call exists.
 - [ ] Approve an AGENTS.md rule that constants and dispatch rules live only in the spec and registries ^sst-agents-rule after:sst-spec-file,sst-provider-registry who:curt needs:decide #architecture
   Claude can draft the wording; adding a literal or branch outside the spec/registry would then be a review failure.
+  Draft for AGENTS.md: "## Constants and dispatch — A value in t256_helper/spec.json is written only there. Choose between provider types, commands, routes, settings or failure codes through their table (providers.py IMPLEMENTATIONS, __main__.py command(), api.py OPERATIONS, assets.py ASSETS, config.py rules, spec.json failures), not with a new branch. check_structure.py enforces the values and limits complexity; raise its baseline only by hand, with the reason in the commit."
 
 ## 7. Structural checks in build and release
 
@@ -184,8 +185,9 @@ Tools in CI and release that would have flagged the section 6 issues, so new dup
   check_structure.py complexity allows at most 10 paths per function (ruff C901, ESLint complexity). The two worst were split first: the command line (22) is now one function per command, with the same output, errors and exit codes on 36 commands, and the extension's resource adapter went from 24 to 11. 16 functions remain in the baseline, the worst 17; it may only shrink. 96 Python, 38 Node and WebKit tests pass.
 - [x] Enforce module-boundary contracts for the helper and web/extension code in CI ^tools-boundaries after:tools-survey who:claude needs:python,js,tests #tooling done:2026-12-24
   check_structure.py boundaries: import-linter holds the helper to one-way layers, and every module must be given one; it must use only the standard library. dependency-cruiser holds web/, extensions/ and implementations/ to nine contracts, for example that the script put into websites reaches no extension API, settings or reports. Shared t256 globals are counted; five are allowed. Planted violations of each contract were reported.
-- [/] Run the structural checks in the release workflow and block releases on regressions ^tools-release-gate after:tools-duplication,tools-literal-rules,tools-complexity,tools-boundaries who:claude needs:shell,tests #tooling #release
+- [x] Run the structural checks in the release workflow and block releases on regressions ^tools-release-gate after:tools-duplication,tools-literal-rules,tools-complexity,tools-boundaries who:claude needs:shell,tests #tooling #release done:2026-12-24
   Wire into .github/workflows/release.yml and browser-support.yml; checkouts use plain git because the repository uses SHA-256 objects.
+  structure.yml is one reusable workflow that browser-support.yml and release.yml both run; publish needs it. A release run started by hand (without a tag, so nothing was published) passed it: https://github.com/curtcox/t256/actions/runs/51704590883
 
 ## Diagnostics
 
