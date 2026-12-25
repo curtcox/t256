@@ -25,6 +25,15 @@ Pushing to `main` runs the CI workflows in `.github/workflows/tasks.yml` and `.g
 This repository uses SHA-256 git objects (`git rev-parse --show-object-format` is `sha256`), so workflows check out
 with plain `git` instead of `actions/checkout`.
 
+## Constants and dispatch
+
+- A value in `t256_helper/spec.json` is written only there.
+- Choose between provider types, commands, routes, settings or failure codes through their table
+  (`providers.py` `IMPLEMENTATIONS`, `__main__.py` `command()`, `api.py` `OPERATIONS`, `assets.py`
+  `ASSETS`, `config.py` rules, `spec.json` `failures`), not with a new branch.
+- `check_structure.py` enforces the values and limits complexity. Raise its baseline only by hand,
+  with the reason in the commit.
+
 ## Problem reports
 
 - Never commit a topic to `browser-support/web/problem-reports-config.mjs`: builds write it from

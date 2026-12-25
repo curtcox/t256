@@ -166,9 +166,10 @@ From the 2026-12-20 architecture review: shared constants and rules are restated
   Checked, not generated: browsers need their own format and only four strings are shared. tests/test_i18n.py asserts that every language in the spec has a complete locale with its tag and placeholders, that shared text is translated as in the web catalogs, and that each message is used with the same English text. 88 Python tests pass.
 - [x] Replace globalThis.t256* coupling between extension scripts with an explicit, tested interface ^sst-extension-interfaces who:claude needs:js,tests #architecture #extension done:2026-12-24
   Three built scripts (background.js, popup.js, page.js) replace five hand-kept injection lists. Only page.js enters websites; it exposes one object, t256Page, declared in page.mjs. tests/extension.test.mjs runs the built scripts and checks that every function the popup and background call exists.
-- [ ] Approve an AGENTS.md rule that constants and dispatch rules live only in the spec and registries ^sst-agents-rule after:sst-spec-file,sst-provider-registry who:curt needs:decide #architecture
+- [x] Approve an AGENTS.md rule that constants and dispatch rules live only in the spec and registries ^sst-agents-rule after:sst-spec-file,sst-provider-registry who:curt needs:decide #architecture done:2026-12-24
   Claude can draft the wording; adding a literal or branch outside the spec/registry would then be a review failure.
   Draft for AGENTS.md: "## Constants and dispatch — A value in t256_helper/spec.json is written only there. Choose between provider types, commands, routes, settings or failure codes through their table (providers.py IMPLEMENTATIONS, __main__.py command(), api.py OPERATIONS, assets.py ASSETS, config.py rules, spec.json failures), not with a new branch. check_structure.py enforces the values and limits complexity; raise its baseline only by hand, with the reason in the commit."
+  Approved by the owner on 2026-12-24 as drafted; added to AGENTS.md under Constants and dispatch.
 
 ## 7. Structural checks in build and release
 
