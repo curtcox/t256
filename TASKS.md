@@ -146,7 +146,7 @@ From the 2026-12-20 architecture review: shared constants and rules are restated
 - [x] Move protocol constants and defaults into one declarative spec file read by Python and inlined by the JS build ^sst-spec-file after:sst-parity-tests who:claude needs:python,js,tests #architecture done:2026-12-24
   Covers URI grammar, MIME table, languages and aliases, size/time limits, port, default provider and web+tcontent alias (also repeated in build_extensions.py and pwa.mjs). Parity tests then compare against the spec.
   t256_helper/spec.json is read by the helper; build_loader.py generates web/spec.mjs and the classic bundles from it. tests/test_spec.py checks generated files, uri.mjs (kept identical to 256t.org's copy), resolve.html, popup.html and resolve.webmanifest. The extension's own regexes and 20 s timeouts follow in ^sst-extension-parser. 66 Python, 36 Node and WebKit tests pass.
-- [ ] Replace hand-written t256: regexes in extension scripts with the shared parser ^sst-extension-parser who:claude needs:js,tests #architecture #extension
+- [/] Replace hand-written t256: regexes in extension scripts with the shared parser ^sst-extension-parser who:claude needs:js,tests #architecture #extension
   Looser copies in extensions/shared/background.js:35 and content.js:81-82; uri.js (t256URI) is already bundled into every extension.
 - [x] Define provider types in one registry that drives validation, CLI, retrieval and the settings UI ^sst-provider-registry who:claude needs:python,js,tests #architecture done:2026-12-24
   folder/http/github/git and their required fields are restated in resolver.py:62-64, __main__.py:31,73, providers.py:107,140, settings.mjs:75-76 and settings.html. Registry entries: required field, options, indexable, retrieve function.
