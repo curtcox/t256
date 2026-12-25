@@ -14,6 +14,9 @@ permissions:
   contents: read
 
 jobs:
+  structure:
+    uses: ./.github/workflows/structure.yml
+
   bundles:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -110,7 +113,7 @@ jobs:
           path: browser-support/dist/windows/*.exe
 
   publish:
-    needs: [bundles, macos-app, windows-installer]
+    needs: [structure, bundles, macos-app, windows-installer]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

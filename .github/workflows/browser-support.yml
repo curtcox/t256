@@ -2,9 +2,9 @@ name: t256 browser support
 
 on:
   push:
-    paths: ['browser-support/**', 'implementations/ecmascript/**', 'cids/**', 'resolve.html', 'resolve.webmanifest', '.gitattributes', '.github/workflows/browser-support.yml']
+    paths: ['browser-support/**', 'implementations/ecmascript/**', 'cids/**', 'resolve.html', 'resolve.webmanifest', '.gitattributes', '.github/workflows/browser-support.yml', '.github/workflows/structure.yml']
   pull_request:
-    paths: ['browser-support/**', 'implementations/ecmascript/**', 'cids/**', 'resolve.html', 'resolve.webmanifest', '.gitattributes', '.github/workflows/browser-support.yml']
+    paths: ['browser-support/**', 'implementations/ecmascript/**', 'cids/**', 'resolve.html', 'resolve.webmanifest', '.gitattributes', '.github/workflows/browser-support.yml', '.github/workflows/structure.yml']
   workflow_dispatch:
 
 permissions:
@@ -64,28 +64,7 @@ jobs:
             browser-support/dist/packages/*
 
   structure:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        shell: bash
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          git init --object-format=sha256
-          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --depth 1 origin "${GITHUB_SHA}" || git fetch --depth 1 origin "${GITHUB_REF}"
-          git checkout --detach FETCH_HEAD
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: npm ci
-        working-directory: browser-support
-      - run: pip install -r browser-support/requirements-checks.txt
-      - name: Compare copied code, spec literals, complexity and imports with the baseline
-        run: python browser-support/check_structure.py
+    uses: ./.github/workflows/structure.yml
 
   browsers:
     strategy:

@@ -74,5 +74,14 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(check_structure.outside_imports(source), ["requests", "yaml.nodes"])
 
 
+class WorkflowTests(unittest.TestCase):
+    def test_pushes_and_releases_require_the_checks(self):
+        workflows = Path(__file__).resolve().parents[2] / ".github/workflows"
+        for name in ("browser-support.yml", "release.yml"):
+            self.assertIn("  structure:\n    uses: ./.github/workflows/structure.yml\n", (workflows / name).read_text(encoding="utf-8"))
+        self.assertRegex((workflows / "release.yml").read_text(encoding="utf-8"), r"  publish:\n    needs: \[structure, ")
+        self.assertIn("run: python browser-support/check_structure.py\n", (workflows / "structure.yml").read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

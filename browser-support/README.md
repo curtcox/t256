@@ -753,7 +753,8 @@ Not chosen:
 - **ruff `PLR0912`, `PLR0911` and `PLR0915`** named only functions that `C901` names too.
 
 `check_structure.py` runs them (after `npm --prefix browser-support ci` and
-`pip install -r browser-support/requirements-checks.txt`) and CI requires it. What it
+`pip install -r browser-support/requirements-checks.txt`) and CI requires it.
+A release is not published unless it passes. What it
 still allows is in [structure-baseline.json](structure-baseline.json), which may only shrink: an
 improvement fails too, until `check_structure.py --update` lowers the baseline to match.
 
