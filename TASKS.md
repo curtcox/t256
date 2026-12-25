@@ -176,7 +176,7 @@ Tools in CI and release that would have flagged the section 6 issues, so new dup
 - [x] Evaluate tools that detect duplication, banned literals, complexity and module-boundary violations ^tools-survey who:claude needs:python,js,docs #tooling done:2026-12-24
   Candidates: jscpd or PMD CPD (clones across Python and JS), semgrep custom rules (literals outside the spec), ruff C901/PLR0912 and eslint complexity (long conditional chains), import-linter and dependency-cruiser (module contracts). Record choice, cost and baseline counts in browser-support/README.md.
   Ran jscpd, ruff, ESLint, semgrep, import-linter and dependency-cruiser on the code before and after section 6. Choice, cost and counts are in browser-support/README.md under Structural checks. semgrep rejected (43 s, rules repeat the literals); PMD CPD not run (needs Java, same job as jscpd).
-- [ ] Add clone detection to CI with a ratcheting baseline ^tools-duplication after:tools-survey who:claude needs:python,js,tests #tooling
+- [/] Add clone detection to CI with a ratcheting baseline ^tools-duplication after:tools-survey who:claude needs:python,js,tests #tooling
 - [ ] Add CI rules forbidding spec constants and provider-type literals outside the spec file and registries ^tools-literal-rules after:tools-survey,sst-spec-file,sst-provider-registry who:claude needs:python,js,tests #tooling
 - [ ] Add complexity limits for Python and JS to CI with a ratcheting baseline ^tools-complexity after:tools-survey who:claude needs:python,js,tests #tooling
 - [ ] Enforce module-boundary contracts for the helper and web/extension code in CI ^tools-boundaries after:tools-survey who:claude needs:python,js,tests #tooling
