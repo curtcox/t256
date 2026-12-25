@@ -9,6 +9,7 @@ from urllib.request import Request, urlopen
 from t256_helper.i18n import LANGUAGES, LOCALES, catalog, negotiate, translate_html
 from t256_helper.resolver import Resolver
 from t256_helper.server import Gateway
+from t256_helper.spec import SPEC
 
 WEB = Path(__file__).resolve().parents[1] / "web"
 EXTENSION = Path(__file__).resolve().parents[1] / "extensions" / "shared"
@@ -61,19 +62,49 @@ class CatalogTests(unittest.TestCase):
                 key = key.replace("\\n", "\n")
                 self.assertIn(key, messages, script)
 
-    def test_extension_locales_cover_popup(self):
-        locales = {path.parent.name: json.loads(path.read_text(encoding="utf-8"))
-                   for path in (EXTENSION / "_locales").glob("*/messages.json")}
-        self.assertEqual(set(locales), {"en", "zh_CN", "pt_BR"})
-        keys = set(locales["en"])
-        for name, messages in locales.items():
-            self.assertEqual(set(messages), keys, name)
-        used = set(re.findall(r'data-i18n(?:-placeholder)?="(\w+)"', (EXTENSION / "popup.html").read_text(encoding="utf-8")))
-        for script in ("popup.mjs", "background.mjs"):
-            used |= set(re.findall(r"msg\('(\w+)'", (EXTENSION / script).read_text(encoding="utf-8")))
-        used |= set(re.findall(r"__MSG_(\w+)__", (EXTENSION / "manifest.json").read_text(encoding="utf-8")))
-        self.assertTrue(used)
-        self.assertLessEqual(used, keys)
+
+class ExtensionLocaleTests(unittest.TestCase):
+    """Browsers need _locales in their own format. What it repeats must agree with the web catalogs."""
+
+    def setUp(self):
+        self.locales = {path.parent.name: json.loads(path.read_text(encoding="utf-8"))
+                        for path in (EXTENSION / "_locales").glob("*/messages.json")}
+        self.english = {key: entry["message"] for key, entry in self.locales["en"].items()}
+
+    def test_every_language_has_a_complete_locale(self):
+        self.assertEqual(set(self.locales), {language["extension_locale"] for language in SPEC["languages"]})
+        for language in SPEC["languages"]:
+            messages = self.locales[language["extension_locale"]]
+            self.assertEqual(messages["languageTag"]["message"], language["code"])
+            self.assertEqual(set(messages), set(self.english), language["code"])
+            for key, entry in messages.items():
+                with self.subTest(language=language["code"], key=key):
+                    self.assertEqual(re.findall(r"\$\w+\$", entry["message"]), re.findall(r"\$\w+\$", self.english[key]))
+                    self.assertEqual(entry.get("placeholders"), self.locales["en"][key].get("placeholders"))
+
+    def test_text_shared_with_the_web_pages_is_translated_alike(self):
+        for language in SPEC["languages"][1:]:
+            web, shared = catalog(language["code"]), 0
+            for key, english in self.english.items():
+                if english in web:
+                    shared += 1
+                    self.assertEqual(self.locales[language["extension_locale"]][key]["message"], web[english], key)
+            self.assertTrue(shared)
+
+    def test_messages_are_used_with_their_english_text(self):
+        used = {}
+        for script in EXTENSION.glob("*.mjs"):
+            source = script.read_text(encoding="utf-8")
+            calls = re.findall(r"\bmsg\('(\w+)', (?:'([^']*)'|`([^`]*)`)", source)
+            self.assertEqual(len(calls), len(re.findall(r"\bmsg\('", source)), script.name)
+            for key, text, template in calls:
+                used[key] = text or re.sub(r"\$\{[^}]*\}", "$COUNT$", template)
+        page = (EXTENSION / "popup.html").read_text(encoding="utf-8")
+        used.update(re.findall(r'data-i18n="(\w+)"[^>]*>([^<]*)<', page))
+        used.update((key, text) for text, key in re.findall(r'placeholder="([^"]*)" data-i18n-placeholder="(\w+)"', page))
+        self.assertEqual(used, {key: self.english.get(key) for key in used})
+        used.update(dict.fromkeys(re.findall(r"__MSG_(\w+)__", (EXTENSION / "manifest.json").read_text(encoding="utf-8"))))
+        self.assertEqual(set(used), set(self.english))
 
 
 class TranslateHtmlTests(unittest.TestCase):
