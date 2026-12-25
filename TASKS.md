@@ -173,8 +173,9 @@ From the 2026-12-20 architecture review: shared constants and rules are restated
 
 Tools in CI and release that would have flagged the section 6 issues, so new duplication, literals and bypassed module boundaries fail the build instead of accumulating.
 
-- [/] Evaluate tools that detect duplication, banned literals, complexity and module-boundary violations ^tools-survey who:claude needs:python,js,docs #tooling
+- [x] Evaluate tools that detect duplication, banned literals, complexity and module-boundary violations ^tools-survey who:claude needs:python,js,docs #tooling done:2026-12-24
   Candidates: jscpd or PMD CPD (clones across Python and JS), semgrep custom rules (literals outside the spec), ruff C901/PLR0912 and eslint complexity (long conditional chains), import-linter and dependency-cruiser (module contracts). Record choice, cost and baseline counts in browser-support/README.md.
+  Ran jscpd, ruff, ESLint, semgrep, import-linter and dependency-cruiser on the code before and after section 6. Choice, cost and counts are in browser-support/README.md under Structural checks. semgrep rejected (43 s, rules repeat the literals); PMD CPD not run (needs Java, same job as jscpd).
 - [ ] Add clone detection to CI with a ratcheting baseline ^tools-duplication after:tools-survey who:claude needs:python,js,tests #tooling
 - [ ] Add CI rules forbidding spec constants and provider-type literals outside the spec file and registries ^tools-literal-rules after:tools-survey,sst-spec-file,sst-provider-registry who:claude needs:python,js,tests #tooling
 - [ ] Add complexity limits for Python and JS to CI with a ratcheting baseline ^tools-complexity after:tools-survey who:claude needs:python,js,tests #tooling
@@ -191,3 +192,4 @@ Tools in CI and release that would have flagged the section 6 issues, so new dup
   Use SubEtha's diagnostics client, with this app's topic in its configuration (none in a fork until its owner sets one), and record this app's own steps and errors. Cover the resolver page, the extensions and the desktop helper. Leave out content and the addresses of pages visited. Test that reporting works signed out, that planted secrets are removed, and that nothing is sent without agreement. Disclose it where the app says what it sends.
   Claimed with --force while ^diag-ready is unticked: SubEtha's client is on its main and live, and ^diag-ready is not ours to tick.
   The resolver page, the helper's settings page (with the helper's own recent failures, by code) and the extension popup. Off until the owner makes a topic with `subetha reports init @you/t256-reports` and builds with it in T256_PROBLEM_REPORTS; none is set or committed. Firefox's package stays off: its manifest declares no data collection, which is the owner's decision. Tests open the sealed report and find no planted content, identifier, provider, connection URL or origin; Python, Node and Chromium suites pass.
+- [ ] Translate the Firefox protocol handler page like the popup ^translate-firefox who:claude needs:js,tests #extension #i18n

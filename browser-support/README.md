@@ -728,6 +728,30 @@ byte for byte the same as in curtcox/256t.org, and static HTML and manifests.
 `tests/test_spec.py` compares those with the spec, and `tests/parity.test.mjs` sends
 the same input through the Python and JavaScript implementations.
 
+## Structural checks
+
+Section 6 of [TASKS.md](../TASKS.md) removed copied code, repeated constants and long condition
+chains. The checks chosen here keep them from returning. Each candidate was run on the code before
+that work (`58db528`) and after it, on 2026-12-24, leaving out tests, vendored and generated files:
+
+| Concern | Choice | Cost | Before | After |
+| --- | --- | --- | --- | --- |
+| Copied code | jscpd 5, at least 30 tokens and 4 lines | 0.3 s | 15 clones, 761 tokens | 5 clones, 203 tokens |
+| Python complexity above 10 | ruff `C901` | under 0.1 s | 7 functions, the worst 31 | 5 functions, the worst 22 |
+| JavaScript complexity above 10 | ESLint `complexity` | 1 to 6 s | 18 functions, the worst 35 | 12 functions, the worst 24 |
+| Python module boundaries | import-linter layers | 2 s | not measured | one-way, no cycles |
+| JavaScript module boundaries | dependency-cruiser | 3 s | not measured | no violations |
+| Spec constants written elsewhere | our own check, which reads the spec | under 1 s | 72 matches in semgrep | 13, mostly registrations |
+
+Not chosen:
+
+- **semgrep** took 43 s, installs hundreds of megabytes, and its rules would repeat the very
+  constants they forbid. Python's `ast` module and an ESLint rule can read them from `spec.json`.
+- **PMD CPD** needs a Java runtime for what jscpd already does. It was not run.
+- **ruff `PLR0912`, `PLR0911` and `PLR0915`** named only functions that `C901` names too.
+
+Import checks see only imports: they would not have found the old extension scripts' shared globals.
+
 ## Validation
 
 These commands apply to the source checkout; the small downloadable runtime
