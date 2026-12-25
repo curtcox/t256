@@ -148,7 +148,7 @@ From the 2026-12-20 architecture review: shared constants and rules are restated
   t256_helper/spec.json is read by the helper; build_loader.py generates web/spec.mjs and the classic bundles from it. tests/test_spec.py checks generated files, uri.mjs (kept identical to 256t.org's copy), resolve.html, popup.html and resolve.webmanifest. The extension's own regexes and 20 s timeouts follow in ^sst-extension-parser. 66 Python, 36 Node and WebKit tests pass.
 - [ ] Replace hand-written t256: regexes in extension scripts with the shared parser ^sst-extension-parser who:claude needs:js,tests #architecture #extension
   Looser copies in extensions/shared/background.js:35 and content.js:81-82; uri.js (t256URI) is already bundled into every extension.
-- [ ] Define provider types in one registry that drives validation, CLI, retrieval and the settings UI ^sst-provider-registry who:claude needs:python,js,tests #architecture
+- [/] Define provider types in one registry that drives validation, CLI, retrieval and the settings UI ^sst-provider-registry who:claude needs:python,js,tests #architecture
   folder/http/github/git and their required fields are restated in resolver.py:62-64, __main__.py:31,73, providers.py:107,140, settings.mjs:75-76 and settings.html. Registry entries: required field, options, indexable, retrieve function.
 - [ ] Replace validate_config's conditional chain with a declarative configuration schema ^sst-config-schema after:sst-provider-registry who:claude needs:python,tests #architecture
   Keep the standard library only (no third-party runtime dependencies); error messages and the translated catalog keys must stay stable.
