@@ -91,7 +91,7 @@ class ResolverTests(unittest.TestCase):
         other = b"private file outside root" * 8
         (self.root / "private").write_bytes(other)
         index = self.resolver.directory / "indexes/folder0.json"
-        index.write_text(json.dumps({compute_cid(other): "../private"}))
+        index.write_text(json.dumps({compute_cid(other): "../private"}), encoding="utf-8")
         with self.assertRaises(ResolutionError):
             self.resolver.resolve("t256:" + compute_cid(other))
 
@@ -144,7 +144,7 @@ class ResolverTests(unittest.TestCase):
         for config in invalid:
             with self.subTest(config=str(config)[:160]), self.assertRaises(ValueError): self.resolver.configure(config)
             self.assertEqual(self.resolver.config, original)
-            self.assertEqual(json.loads(self.resolver.config_path.read_text()), original)
+            self.assertEqual(json.loads(self.resolver.config_path.read_text(encoding="utf-8")), original)
 
     def test_provider_diagnostics_never_include_raw_errors_or_secrets(self):
         secret = "fixture-private-path-or-credential"

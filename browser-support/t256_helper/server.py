@@ -297,7 +297,7 @@ def serve(resolver, port=SPEC["port"], open_browser=False):
         server.server_close()
         runtime_path = resolver.directory / "runtime.json"
         try:
-            if json.loads(runtime_path.read_text())["pid"] == os.getpid():
+            if json.loads(runtime_path.read_text(encoding="utf-8"))["pid"] == os.getpid():
                 runtime_path.unlink(missing_ok=True)
         except (OSError, ValueError, KeyError):
             pass

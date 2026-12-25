@@ -136,7 +136,7 @@ class GatewayTests(unittest.TestCase):
         script = "t256:" + compute_cid(b"window.test = 1") + ".js"
         html = '<!doctype html><script src="' + script + '"></script><p>verified page</p>'
         cid = compute_cid(html.encode())
-        (folder / cid).write_text(html)
+        (folder / cid).write_text(html, encoding="utf-8")
         config = dict(self.resolver.config); config["providers"] = [{"id": "files", "type": "folder", "path": str(folder)}]
         self.resolver.configure(config)
         url = self.server.content_url(parse_uri("t256:" + cid + ".html"), navigation=True)
@@ -146,7 +146,7 @@ class GatewayTests(unittest.TestCase):
         body = response.read().decode()
         self.assertIn(self.server.origin + "/s/" + self.server.view + "/resource/", body)
         self.assertEqual((self.resolver.cache / cid).read_bytes(), html.encode())
-        (folder / cid).write_text("incorrect content")
+        (folder / cid).write_text("incorrect content", encoding="utf-8")
         (self.resolver.cache / cid).unlink()
         with self.assertRaises(HTTPError) as failure: urlopen(url)
         self.assertEqual(failure.exception.code, 404)

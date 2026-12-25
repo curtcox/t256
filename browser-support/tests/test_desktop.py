@@ -70,12 +70,12 @@ class DesktopTests(unittest.TestCase):
                 result = json.loads(first.stdout[4:4 + length])
                 if 'error' in result:
                     log = Path(directory) / 'helper.log'
-                    self.fail(str(result['error']) + '\n' + (log.read_text() if log.exists() else 'No helper log'))
+                    self.fail(str(result['error']) + '\n' + (log.read_text(encoding="utf-8") if log.exists() else 'No helper log'))
                 self.assertIn("/#", result["url"])
-                runtime = json.loads((Path(directory) / "runtime.json").read_text())
+                runtime = json.loads((Path(directory) / "runtime.json").read_text(encoding="utf-8"))
                 second = subprocess.run(command, input=packet, capture_output=True, timeout=45, check=True)
                 self.assertEqual(first.stdout, second.stdout)
-                self.assertEqual(runtime["pid"], json.loads((Path(directory) / "runtime.json").read_text())["pid"])
+                self.assertEqual(runtime["pid"], json.loads((Path(directory) / "runtime.json").read_text(encoding="utf-8"))["pid"])
             finally:
                 if runtime:
                     os.kill(runtime["pid"], signal.SIGTERM)
@@ -280,7 +280,7 @@ class DesktopTests(unittest.TestCase):
                 runner = extract_dir / "t256-helper-macos/t256"
                 runner.chmod(0o755)
                 env = dict(os.environ, T256_PYTHON=sys.executable)
-                result = subprocess.run([str(runner), "--state", str(extract_dir / "state"), "status"], capture_output=True, text=True, env=env, check=True)
+                result = subprocess.run([str(runner), "--state", str(extract_dir / "state"), "status"], capture_output=True, encoding="utf-8", env=env, check=True)
                 self.assertEqual(json.loads(result.stdout)["installed"], False)
 
     @unittest.skipUnless(sys.platform == "darwin", "Native macOS Swift app build requires macOS")
@@ -289,7 +289,7 @@ class DesktopTests(unittest.TestCase):
         script = Path(__file__).resolve().parents[1] / "build_macos_app.sh"
         with tempfile.TemporaryDirectory() as directory:
             out = Path(directory) / "macos out café"
-            result = subprocess.run(["sh", str(script), "--output", str(out), "--no-dmg"], capture_output=True, text=True, check=True)
+            result = subprocess.run(["sh", str(script), "--output", str(out), "--no-dmg"], capture_output=True, encoding="utf-8", check=True)
             self.assertIn("OK ", result.stdout)
             info = out / "t256 Helper.app/Contents/Info.plist"
             with info.open("rb") as stream:

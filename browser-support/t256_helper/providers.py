@@ -77,7 +77,7 @@ def github_headers(provider):
             executable = next((path for path in ("/opt/homebrew/bin/gh", "/usr/local/bin/gh") if Path(path).is_file()), "gh")
         try:
             result = subprocess.run([executable, "auth", "token", "--hostname", "github.com" if host == "api.github.com" else host],
-                                    capture_output=True, text=True, timeout=setting(provider, "timeout"))
+                                    capture_output=True, encoding="utf-8", timeout=setting(provider, "timeout"))
         except (OSError, subprocess.SubprocessError):
             raise ProviderError("GitHub CLI login is unavailable", "auth_unavailable") from None
         if result.returncode != 0 or not result.stdout.strip():

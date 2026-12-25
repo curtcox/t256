@@ -11,7 +11,7 @@ from t256_helper.uri import compute_cid
 
 def setup(state):
     state = Path(state)
-    runtime = json.loads((state / "runtime.json").read_text())
+    runtime = json.loads((state / "runtime.json").read_text(encoding="utf-8"))
     directory = state / "fixtures"
     directory.mkdir(exist_ok=True)
     def store(value, suffix):
@@ -33,7 +33,7 @@ def setup(state):
     audio = store(wave, ".wav")
     captions = store("WEBVTT\n\n00:00.000 --> 00:00.050\nVerified caption\n", ".vtt")
     active_svg = store('<svg xmlns="http://www.w3.org/2000/svg"><script><![CDATA[window.__svgOrigin=window.origin;document.documentElement.setAttribute("data-ready","yes");]]></script><text y="20">SVG document</text></svg>', ".svg")
-    config = json.loads((state / "config.json").read_text())
+    config = json.loads((state / "config.json").read_text(encoding="utf-8"))
     config["providers"] = [{"id": "fixtures", "type": "folder", "path": str(directory)}]
     request = Request(runtime["origin"] + "/api/config", data=json.dumps(config).encode(), headers={"Authorization": "Bearer " + runtime["admin"], "Content-Type": "application/json"})
     with urlopen(request) as response: response.read()

@@ -132,7 +132,7 @@ def install(resolver, browser=None, extension_id=None, replace=False):
             raise ValueError("Unsupported desktop launcher path")
         executable = str(open_launcher).replace("\\", "\\\\").replace('"', '\\"').replace("`", "\\`").replace("$", "\\$")
         desktop.write_text('[Desktop Entry]\nType=Application\nName=t256 Helper\nNoDisplay=true\nExec="' + executable + '" %u\nMimeType=x-scheme-handler/t256;\n', encoding="utf-8")
-        previous = subprocess.run(["xdg-mime", "query", "default", "x-scheme-handler/t256"], capture_output=True, text=True, check=True).stdout.strip()
+        previous = subprocess.run(["xdg-mime", "query", "default", "x-scheme-handler/t256"], capture_output=True, encoding="utf-8", check=True).stdout.strip()
         if previous != desktop.name:
             receipt.setdefault("previous_linux_handler", previous)
         subprocess.run(["xdg-mime", "default", desktop.name, "x-scheme-handler/t256"], check=True)
@@ -210,7 +210,7 @@ def uninstall(resolver):
                     continue
             delete(key)
     elif receipt["platform"] == "linux" and receipt.get("previous_linux_handler"):
-        current = subprocess.run(["xdg-mime", "query", "default", "x-scheme-handler/t256"], capture_output=True, text=True, check=True).stdout.strip()
+        current = subprocess.run(["xdg-mime", "query", "default", "x-scheme-handler/t256"], capture_output=True, encoding="utf-8", check=True).stdout.strip()
         if current == "org.t256.helper.desktop":
             subprocess.run(["xdg-mime", "default", receipt["previous_linux_handler"], "x-scheme-handler/t256"], check=True)
     for value in receipt["files"]:

@@ -36,7 +36,8 @@ jobs:
       - name: Resolver, gateway, and desktop tests
         env:
           PYTHONPATH: browser-support
-        run: python -m unittest discover -s browser-support/tests -v
+        # Windows does not default to UTF-8, so a file opened without an encoding is an error.
+        run: python -X warn_default_encoding -W error::EncodingWarning -m unittest discover -s browser-support/tests -v
       - name: Verify generated constants and classic loader match their sources
         run: |
           python browser-support/build_loader.py

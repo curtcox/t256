@@ -68,10 +68,10 @@ class CatalogTests(unittest.TestCase):
         keys = set(locales["en"])
         for name, messages in locales.items():
             self.assertEqual(set(messages), keys, name)
-        used = set(re.findall(r'data-i18n(?:-placeholder)?="(\w+)"', (EXTENSION / "popup.html").read_text()))
+        used = set(re.findall(r'data-i18n(?:-placeholder)?="(\w+)"', (EXTENSION / "popup.html").read_text(encoding="utf-8")))
         for script in ("popup.js", "background.js"):
-            used |= set(re.findall(r"msg\('(\w+)'", (EXTENSION / script).read_text()))
-        used |= set(re.findall(r"__MSG_(\w+)__", (EXTENSION / "manifest.json").read_text()))
+            used |= set(re.findall(r"msg\('(\w+)'", (EXTENSION / script).read_text(encoding="utf-8")))
+        used |= set(re.findall(r"__MSG_(\w+)__", (EXTENSION / "manifest.json").read_text(encoding="utf-8")))
         self.assertTrue(used)
         self.assertLessEqual(used, keys)
 

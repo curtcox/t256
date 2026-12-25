@@ -24,7 +24,7 @@ VALID = {"topic": "@example/t256-reports", "days": 14, "key": {
 class SettingTests(unittest.TestCase):
     def test_vendored_client_is_unmodified(self):
         vendor = ROOT / "web/vendor/subetha"
-        lines = (vendor / "SHA256SUMS").read_text().split("\n")
+        lines = (vendor / "SHA256SUMS").read_text(encoding="utf-8").split("\n")
         expected = dict(reversed(line.split("  ")) for line in lines if line)
         self.assertEqual(set(expected), {"reports.js", "LICENSE"})
         for name, digest in expected.items():
@@ -55,8 +55,8 @@ class SettingTests(unittest.TestCase):
                     names = set(archive.namelist())
                 self.assertLessEqual({"problem-reports.mjs", "problem-reports-config.mjs", "vendor/subetha/reports.js", "vendor/subetha/LICENSE"}, names)
             firefox = Path(directory) / "firefox"
-            self.assertEqual((firefox / "problem-reports-config.mjs").read_text(), problem_reports.OFF)
-            manifest = json.loads((firefox / "manifest.json").read_text())
+            self.assertEqual((firefox / "problem-reports-config.mjs").read_text(encoding="utf-8"), problem_reports.OFF)
+            manifest = json.loads((firefox / "manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["browser_specific_settings"]["gecko"]["data_collection_permissions"], {"required": ["none"]})
 
 
