@@ -130,7 +130,7 @@ def preflight_uri(resolver, uri, verify=False):
         raise LaunchError("invalid_uri", "Content exceeds the configured size limit")
     if uri.inline is not None:
         return
-    has_enabled = any(provider.get("enabled", True) for provider in resolver.config.get("providers", []))
+    has_enabled = resolver.has_enabled_providers()
     cached = (resolver.cache / uri.cid).exists()
     if not has_enabled and not cached:
         raise LaunchError("missing_provider", "No enabled content providers are configured")

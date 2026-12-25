@@ -15,7 +15,7 @@ from http.client import HTTPException
 from urllib.parse import urlsplit
 from urllib.error import HTTPError, URLError
 
-from .providers import ProviderError, build_index, retrieve
+from .providers import PROVIDER_TYPES, ProviderError, build_index, retrieve, setting
 from .spec import SPEC
 from .uri import cid_uri, VerificationError, parse_uri
 
@@ -60,9 +60,9 @@ def validate_config(config):
             raise ValueError("Provider IDs must be unique letters, digits, hyphens, or underscores")
         ids.add(identifier)
         kind = provider.get("type")
-        if kind not in ("folder", "http", "github", "git"):
+        if not isinstance(kind, str) or kind not in PROVIDER_TYPES:
             raise ValueError("Unknown provider type")
-        required = "url" if kind == "http" else "repo" if kind == "github" else "path"
+        required = PROVIDER_TYPES[kind].location
         if not isinstance(provider.get(required), str) or not provider[required] or "\0" in provider[required]:
             raise ValueError("Provider requires " + required)
         if kind == "github" and (len(provider["repo"].split("/")) != 2 or not all(provider["repo"].split("/"))):
@@ -73,7 +73,7 @@ def validate_config(config):
         if "token_env" in provider and (not isinstance(provider["token_env"], str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", provider["token_env"])):
             raise ValueError("Credential environment variable must be a portable variable name")
         if kind in ("http", "github"):
-            raw_url = provider["url"] if kind == "http" else provider.get("api_url", "https://api.github.com")
+            raw_url = provider["url"] if kind == "http" else setting(provider, "api_url")
             if not isinstance(raw_url, str):
                 raise ValueError("Provider URLs must be strings")
             url = urlsplit(raw_url)
@@ -82,14 +82,14 @@ def validate_config(config):
             url.port  # Validate malformed and out-of-range ports before saving.
             if (provider.get("token_env") or kind == "github" and provider.get("use_gh")) and url.scheme != "https":
                 raise ValueError("Authenticated providers require HTTPS")
-        timeout = provider.get("timeout", 15)
-        if type(timeout) not in (float, int) or not 0 < timeout <= 3600:
+        timeout = setting(provider, "timeout")
+        if type(timeout) not in (float, int) or not 0 < timeout <= SPEC["limits"]["provider_timeout_seconds"]:
             raise ValueError("Provider timeout must be between 0 and 3600 seconds")
         if kind in ("git", "github"):
-            ref = provider.get("ref", "HEAD")
+            ref = setting(provider, "ref")
             if not isinstance(ref, str) or not ref or ref.startswith("-") or "\0" in ref:
                 raise ValueError("Repository revision must be a nonempty string without a leading hyphen")
-            directory = provider.get("directory", "cids")
+            directory = setting(provider, "directory")
             if not isinstance(directory, str) or PurePosixPath(directory).is_absolute() or ".." in PurePosixPath(directory).parts or any(char in directory for char in ("\\", ":", "\0")):
                 raise ValueError("Repository directory must be a relative path")
     if not isinstance(config.get("allowed_origins", []), list):
@@ -185,6 +185,9 @@ class Resolver:
             self.generation += 1
             self.trim_cache(config["cache_bytes"])
 
+    def has_enabled_providers(self):
+        return any(setting(provider, "enabled") for provider in self.config["providers"])
+
     def index(self, identifier):
         provider = next(p for p in self.config["providers"] if p["id"] == identifier)
         result = build_index(provider, self.config["max_bytes"])
@@ -258,7 +261,7 @@ class Resolver:
     def fetch(self, uri, config):
         failures = []
         for provider in config["providers"]:
-            if not provider.get("enabled", True):
+            if not setting(provider, "enabled"):
                 continue
             try:
                 content = retrieve(provider, uri, self.load_index(provider["id"]))

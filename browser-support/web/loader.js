@@ -311,9 +311,60 @@ const spec = {
   "limits": {
     "content_bytes": 67108864,
     "cache_bytes": 268435456,
-    "page_timeout_seconds": 20
+    "page_timeout_seconds": 20,
+    "provider_timeout_seconds": 3600
   },
   "port": 25600,
+  "provider_types": {
+    "folder": {
+      "label": "Folder or network drive",
+      "location": "path",
+      "options": [],
+      "indexable": true,
+      "importable": true
+    },
+    "http": {
+      "label": "HTTP(S) base URL",
+      "location": "url",
+      "options": [
+        "token_env"
+      ],
+      "indexable": false,
+      "importable": false
+    },
+    "github": {
+      "label": "GitHub repository",
+      "location": "repo",
+      "options": [
+        "ref",
+        "directory",
+        "token_env",
+        "use_gh",
+        "api_url"
+      ],
+      "indexable": false,
+      "importable": true
+    },
+    "git": {
+      "label": "Local Git clone",
+      "location": "path",
+      "options": [
+        "ref",
+        "directory"
+      ],
+      "indexable": true,
+      "importable": true
+    }
+  },
+  "provider_defaults": {
+    "enabled": true,
+    "timeout": 15,
+    "ref": "HEAD",
+    "directory": "cids",
+    "token_env": "",
+    "use_gh": false,
+    "api_url": "https://api.github.com"
+  },
   "default_provider": {
     "id": "hashbin",
     "type": "http",

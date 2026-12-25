@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { readFile } = require('node:fs/promises');
 const { computeCid } = require('../../implementations/ecmascript/cid.js');
+const spec = require('../t256_helper/spec.json');
 
 module.exports = async function browserSmoke(page, runtime, fixture) {
   const errors = [];
@@ -47,6 +48,20 @@ module.exports = async function browserSmoke(page, runtime, fixture) {
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   assert.equal(await page.locator('#add-provider [name="timeout"]').inputValue(), '2.5');
   await page.getByRole('button', { name: 'Cancel edit' }).click();
+  // The form is built from spec.json: every type, and its default options.
+  const types = page.locator('#add-provider [name="type"]');
+  assert.deepEqual(await types.locator('option').evaluateAll(options => options.map(option => option.value)), Object.keys(spec.provider_types));
+  await page.locator('#add-provider [name="id"]').fill('repository');
+  await types.selectOption('github');
+  await page.locator('#add-provider [name="location"]').fill('owner/repo');
+  await page.getByRole('button', { name: 'Add provider' }).click();
+  const row = page.locator('#providers tr').filter({ hasText: 'repository · github' }); await row.waitFor();
+  assert.match(await row.textContent(), /owner\/repo/);
+  assert.equal(await row.getByRole('button', { name: 'Index files' }).count(), 0);
+  const saved = (await (await fetch(runtime.origin + '/api/config', { headers: { Authorization: `Bearer ${runtime.admin}` } })).json()).providers.at(-1);
+  const { timeout, ref, directory, api_url } = spec.provider_defaults;
+  assert.deepEqual(saved, { id: 'repository', type: 'github', enabled: true, repo: 'owner/repo', timeout, ref, directory, use_gh: false, api_url });
+  await row.getByRole('button', { name: 'Remove' }).click(); await row.waitFor({ state: 'detached' });
   const downloadReady = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export index' }).click();
   const download = await downloadReady;

@@ -66,7 +66,7 @@ class HelperProblemTests(unittest.TestCase):
         self.resolver = Resolver(Path(self.temp.name) / "state")
         self.resolver.configure({**self.resolver.config, "providers": [{"id": "private-files", "type": "folder", "path": self.temp.name}]})
         self.server = Gateway(self.resolver, 0)
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread = threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
         self.thread.start()
 
     def tearDown(self):

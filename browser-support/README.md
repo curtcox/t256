@@ -710,6 +710,11 @@ The URI grammar, media types, languages, limits, port, default provider and
 for the pages and into the bundles used by classic scripts and extensions; run it
 after a change and commit the result.
 
+Provider types are declared there too (`provider_types`: label, location field, options,
+and whether files can be indexed or an index imported). To add one, declare it and name its
+functions in `IMPLEMENTATIONS` in [t256_helper/providers.py](t256_helper/providers.py);
+validation, the `add` command and the settings page read the declaration.
+
 A few copies cannot read the file: `implementations/ecmascript/uri.mjs`, which stays
 byte for byte the same as in curtcox/256t.org, and static HTML and manifests.
 `tests/test_spec.py` compares those with the spec, and `tests/parity.test.mjs` sends

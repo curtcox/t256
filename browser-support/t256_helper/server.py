@@ -284,7 +284,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.response(200, content, mime, headers)
         except ResolutionError as error:
             auth = any(item.get("code") in ("auth_missing", "auth_unavailable", "http_401", "http_403") for item in error.failures)
-            has_enabled = any(provider.get("enabled", True) for provider in self.server.resolver.config.get("providers", []))
+            has_enabled = self.server.resolver.has_enabled_providers()
             code = "auth_required" if auth else "missing_provider" if not has_enabled else "provider_unavailable"
             self.json(404, {"error": str(error), "code": code, "failures": error.failures})
         except (ValueError, UnicodeError) as error:
@@ -332,7 +332,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(404, {"error": "Unknown management operation"})
         except ResolutionError as error:
             auth = any(item.get("code") in ("auth_missing", "auth_unavailable", "http_401", "http_403") for item in error.failures)
-            has_enabled = any(provider.get("enabled", True) for provider in self.server.resolver.config.get("providers", []))
+            has_enabled = self.server.resolver.has_enabled_providers()
             code = "auth_required" if auth else "missing_provider" if not has_enabled else "provider_unavailable"
             self.json(404, {"error": str(error), "code": code, "failures": error.failures})
         except (ValueError, KeyError, StopIteration) as error:

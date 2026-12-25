@@ -1,6 +1,9 @@
 import { translator } from './i18n.mjs';
 import { createProblemReports, failureCodes, safeCode } from './problem-reports.mjs';
+import { spec } from './spec.mjs';
 
+const providerTypes = spec.provider_types, providerDefaults = spec.provider_defaults;
+const locationOf = provider => provider[providerTypes[provider.type].location];
 const key = location.hash.slice(1);
 history.replaceState(null, '', '/');
 const t = await translator(document.documentElement.lang);
@@ -13,7 +16,7 @@ let lastProblem = 0;
 const problems = createProblemReports({
   page: 'settings',
   secrets: () => [key, document.querySelector('#connection').textContent, ...[...document.querySelectorAll('input:not([type="number"]):not([type="checkbox"])')].map(input => input.value),
-    ...(config?.providers ?? []).flatMap(provider => [provider.id, provider.path, provider.url, provider.repo, provider.token_env]), ...(config?.allowed_origins ?? [])],
+    ...(config?.providers ?? []).flatMap(provider => [provider.id, locationOf(provider), provider.token_env]), ...(config?.allowed_origins ?? [])],
   before: async () => {
     const response = await fetch('/api/problems', { headers: { Authorization: `Bearer ${key}` } });
     if (!response.ok) return;
@@ -28,6 +31,11 @@ const problems = createProblemReports({
 });
 problems.start();
 const providerForm = document.querySelector('#add-provider');
+const field = name => providerForm.elements.namedItem(name);
+field('type').replaceChildren(...Object.entries(providerTypes).map(([name, type]) => new Option(t(type.label), name)));
+field('timeout').max = spec.limits.provider_timeout_seconds;
+// Defaults, not values, so that resetting the form restores them.
+for (const name of ['timeout', 'ref', 'directory', 'api_url']) field(name).defaultValue = providerDefaults[name];
 async function request(path, body) {
   const method = body ? 'POST' : 'GET', operation = path.split('?')[0];
   let response;
@@ -60,25 +68,24 @@ function button(label, work) {
 }
 function resetProviderForm() {
   editing = undefined; providerForm.reset();
-  providerForm.elements.namedItem('id').readOnly = false;
-  providerForm.elements.namedItem('type').disabled = false;
+  field('id').readOnly = false;
+  field('type').disabled = false;
   document.querySelector('#provider-form-title').textContent = t('Add a provider');
   document.querySelector('#save-provider').textContent = t('Add provider');
   document.querySelector('#cancel-edit').hidden = true;
 }
 function editProvider(provider) {
   editing = provider.id;
-  const values = { id: provider.id, type: provider.type, location: provider.path ?? provider.url ?? provider.repo,
-    ref: provider.ref ?? 'HEAD', directory: provider.directory ?? 'cids', token_env: provider.token_env ?? '',
-    api_url: provider.api_url ?? 'https://api.github.com', timeout: provider.timeout ?? 15 };
-  for (const [name, value] of Object.entries(values)) providerForm.elements.namedItem(name).value = value;
-  providerForm.elements.namedItem('use_gh').checked = provider.use_gh === true;
-  providerForm.elements.namedItem('id').readOnly = true;
-  providerForm.elements.namedItem('type').disabled = true;
+  const values = { ...providerDefaults, ...provider };
+  for (const name of ['id', 'type', 'ref', 'directory', 'token_env', 'api_url', 'timeout']) field(name).value = values[name];
+  field('location').value = locationOf(provider);
+  field('use_gh').checked = values.use_gh;
+  field('id').readOnly = true;
+  field('type').disabled = true;
   document.querySelector('#provider-form-title').textContent = t('Edit {provider}', { provider: provider.id });
   document.querySelector('#save-provider').textContent = t('Save provider');
   document.querySelector('#cancel-edit').hidden = false;
-  providerForm.elements.namedItem('location').focus();
+  field('location').focus();
   providerForm.scrollIntoView({ block: 'nearest' });
 }
 async function exportIndex(provider) {
@@ -93,15 +100,15 @@ function render() {
   if (editing && !config.providers.some(provider => provider.id === editing)) resetProviderForm();
   const rows = config.providers.map((provider, index) => {
     const row = document.createElement('tr');
-    for (const text of [`${provider.id} · ${provider.type}${provider.enabled === false ? ` (${t('disabled')})` : ''}`, provider.path ?? provider.url ?? provider.repo]) {
+    for (const text of [`${provider.id} · ${provider.type}${provider.enabled === false ? ` (${t('disabled')})` : ''}`, locationOf(provider)]) {
       const cell = document.createElement('td'); cell.textContent = text; row.append(cell);
     }
     const controls = document.createElement('td');
     controls.append(button(t('Edit'), () => editProvider(provider)));
     controls.append(button(t(provider.enabled === false ? 'Enable' : 'Disable'), () => edit(next => { next.providers[index].enabled = provider.enabled === false; })));
     if (index) controls.append(button(t('Move up'), () => edit(next => { [next.providers[index - 1], next.providers[index]] = [next.providers[index], next.providers[index - 1]]; })));
-    if (['folder', 'git'].includes(provider.type)) controls.append(button(t('Index files'), async () => { const result = await request('/api/index', { id: provider.id }); return t('Indexed {count} content identifiers', { count: result.indexed }); }));
-    if (['folder', 'git', 'github'].includes(provider.type)) {
+    if (providerTypes[provider.type].indexable) controls.append(button(t('Index files'), async () => { const result = await request('/api/index', { id: provider.id }); return t('Indexed {count} content identifiers', { count: result.indexed }); }));
+    if (providerTypes[provider.type].importable) {
       const upload = document.createElement('input'); upload.type = 'file'; upload.accept = '.json,application/json';
       upload.setAttribute('aria-label', t('Import index for {provider}', { provider: provider.id }));
       const label = document.createElement('label'); label.className = 'import-index'; label.textContent = t('Import index'); label.append(upload);
@@ -138,14 +145,12 @@ async function edit(change) {
 }
 providerForm.addEventListener('submit', event => {
   event.preventDefault(); action(async () => {
-    const form = new FormData(event.target); const type = providerForm.elements.namedItem('type').value;
+    const form = new FormData(event.target); const type = field('type').value;
     const provider = editing ? { ...config.providers.find(value => value.id === editing) } : { id: form.get('id'), type, enabled: true };
-    provider[type === 'http' ? 'url' : type === 'github' ? 'repo' : 'path'] = form.get('location');
-    if (['git', 'github'].includes(type)) Object.assign(provider, { ref: form.get('ref'), directory: form.get('directory') });
-    if (form.get('token_env')) provider.token_env = form.get('token_env');
-    else delete provider.token_env;
+    provider[providerTypes[type].location] = form.get('location');
     provider.timeout = Number(form.get('timeout'));
-    if (type === 'github') Object.assign(provider, { use_gh: form.has('use_gh'), api_url: form.get('api_url') });
+    for (const name of providerTypes[type].options) provider[name] = name === 'use_gh' ? form.has(name) : form.get(name);
+    if (!provider.token_env) delete provider.token_env;
     await edit(next => {
       if (editing) next.providers[next.providers.findIndex(value => value.id === editing)] = provider;
       else next.providers.push(provider);

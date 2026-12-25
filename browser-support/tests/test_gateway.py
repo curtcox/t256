@@ -24,7 +24,7 @@ class GatewayTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.resolver = Resolver(self.root / "state")
         self.server = Gateway(self.resolver, 0)
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread = threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
         self.thread.start()
 
     def tearDown(self):
@@ -187,7 +187,7 @@ class GatewayTests(unittest.TestCase):
                 inner.send_response(200); inner.end_headers(); inner.wfile.write(payload)
             def log_message(inner, *args): pass
         server = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
-        thread = threading.Thread(target=server.serve_forever, daemon=True); thread.start()
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True); thread.start()
         base = "http://127.0.0.1:" + str(server.server_port)
         try:
             config = dict(self.resolver.config); config["providers"] = [{"id": "http", "type": "http", "url": base}]

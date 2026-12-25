@@ -1,6 +1,6 @@
 """Read-only content providers. Credentials never leave the selected origin."""
 
-import json
+from dataclasses import dataclass
 import os
 from pathlib import Path
 import subprocess
@@ -8,6 +8,14 @@ import threading
 import shutil
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from .spec import SPEC
+from .uri import compute_cid
+
+
+def setting(provider, name):
+    """A provider's own value for an option, or the shared default."""
+    return provider.get(name, SPEC["provider_defaults"][name])
 
 
 class ProviderError(RuntimeError):
@@ -62,21 +70,21 @@ def github_headers(provider):
     token = os.environ.get(provider.get("token_env", "GH_TOKEN"))
     if provider.get("token_env") and not token:
         raise ProviderError("Provider credential environment variable is not set", "auth_missing")
-    host = urlsplit(provider.get("api_url", "https://api.github.com")).hostname
-    if not token and provider.get("use_gh", False):
+    host = urlsplit(setting(provider, "api_url")).hostname
+    if not token and setting(provider, "use_gh"):
         executable = shutil.which("gh")
         if not executable:
             executable = next((path for path in ("/opt/homebrew/bin/gh", "/usr/local/bin/gh") if Path(path).is_file()), "gh")
         try:
             result = subprocess.run([executable, "auth", "token", "--hostname", "github.com" if host == "api.github.com" else host],
-                                    capture_output=True, text=True, timeout=provider.get("timeout", 15))
+                                    capture_output=True, text=True, timeout=setting(provider, "timeout"))
         except (OSError, subprocess.SubprocessError):
             raise ProviderError("GitHub CLI login is unavailable", "auth_unavailable") from None
         if result.returncode != 0 or not result.stdout.strip():
             raise ProviderError("GitHub CLI login is unavailable", "auth_unavailable")
         token = result.stdout.strip()
     if token:
-        if urlsplit(provider.get("api_url", "https://api.github.com")).scheme != "https":
+        if urlsplit(setting(provider, "api_url")).scheme != "https":
             raise ProviderError("Authenticated GitHub providers require HTTPS", "auth_requires_https")
         headers["Authorization"] = "Bearer " + token
     return headers
@@ -85,12 +93,12 @@ def github_headers(provider):
 def git_output(provider, args, limit=None):
     command = ["git", "-C", str(Path(provider["path"]).expanduser()), *args]
     with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as process:
-        timer = threading.Timer(provider.get("timeout", 20), process.kill)
+        timer = threading.Timer(setting(provider, "timeout"), process.kill)
         timer.start()
         try:
             # stdout is drained before waiting; cap file reads independently of repository size.
             result = read_bounded(process.stdout, limit) if limit is not None else process.stdout.read()
-            if process.wait(timeout=provider.get("timeout", 20)):
+            if process.wait(timeout=setting(provider, "timeout")):
                 raise ProviderError("Git could not read the selected repository revision", "repository_unavailable")
             return result
         except BaseException:
@@ -101,65 +109,103 @@ def git_output(provider, args, limit=None):
             timer.cancel()
 
 
+def cid_path(provider, uri, index):
+    """Where a repository keeps a CID: its index entry, or the CID in the chosen directory."""
+    return index.get(uri.cid, "/".join(filter(None, [setting(provider, "directory").strip("/"), uri.cid])))
+
+
+def retrieve_folder(provider, uri, index):
+    with inside(provider["path"], index.get(uri.cid, uri.cid)).open("rb") as stream:
+        return read_bounded(stream, uri.length)
+
+
+def retrieve_http(provider, uri, index):
+    base = provider["url"].rstrip("/")
+    # Retrieval uses the CID alone; interpretation of compound suffixes is local.
+    headers = {}
+    if provider.get("token_env"):
+        token = os.environ.get(provider["token_env"])
+        if not token:
+            raise ProviderError("Provider credential environment variable is not set", "auth_missing")
+        if urlsplit(base).scheme != "https":
+            raise ProviderError("Authenticated providers require HTTPS", "auth_requires_https")
+        headers["Authorization"] = "Bearer " + token
+    return get_url(base + "/" + uri.cid, uri.length, setting(provider, "timeout"), headers)
+
+
+def retrieve_github(provider, uri, index):
+    owner, repo = provider["repo"].split("/")
+    url = (setting(provider, "api_url").rstrip("/") + "/repos/" + quote(owner, safe="") + "/" + quote(repo, safe="")
+           + "/contents/" + quote(cid_path(provider, uri, index), safe="/"))
+    if setting(provider, "ref") != "HEAD":
+        url += "?" + urlencode({"ref": provider["ref"]})
+    return get_url(url, uri.length, setting(provider, "timeout"), github_headers(provider))
+
+
+def retrieve_git(provider, uri, index):
+    return git_output(provider, ["show", setting(provider, "ref") + ":" + cid_path(provider, uri, index)], uri.length)
+
+
+def index_folder(provider, max_bytes):
+    result = {}
+    root = Path(provider["path"]).expanduser().resolve()
+    for target in sorted(root.rglob("*")):
+        if not target.is_file() or target.is_symlink() or target.stat().st_size > max_bytes:
+            continue
+        relative = target.relative_to(root).as_posix()
+        with inside(root, relative).open("rb") as stream:
+            result[compute_cid(read_bounded(stream, max_bytes))] = relative
+    return result
+
+
+def index_git(provider, max_bytes):
+    result = {}
+    # Without a chosen directory the whole revision is indexed, not only the default one.
+    directory = provider.get("directory", "")
+    files = git_output(provider, ["ls-tree", "-r", "-z", setting(provider, "ref"), "--", *([directory] if directory else [])])
+    for entry in files.split(b"\0"):
+        if not entry:
+            continue
+        metadata, name = entry.split(b"\t", 1)
+        if not metadata.startswith(b"100"):
+            continue
+        relative = name.decode("utf-8")
+        try:
+            data = git_output(provider, ["show", setting(provider, "ref") + ":" + relative], max_bytes)
+        except ProviderError:
+            continue
+        result[compute_cid(data)] = relative
+    return result
+
+
+@dataclass(frozen=True)
+class ProviderType:
+    """One entry of provider_types in spec.json, with the functions that implement it."""
+    label: str
+    location: str
+    options: tuple
+    indexable: bool
+    importable: bool
+    retrieve: object
+    build_index: object = None
+
+
+# To add a provider type, declare it in spec.json and name its functions here.
+IMPLEMENTATIONS = {
+    "folder": {"retrieve": retrieve_folder, "build_index": index_folder},
+    "http": {"retrieve": retrieve_http},
+    "github": {"retrieve": retrieve_github},
+    "git": {"retrieve": retrieve_git, "build_index": index_git},
+}
+PROVIDER_TYPES = {name: ProviderType(**entry, **IMPLEMENTATIONS[name]) for name, entry in SPEC["provider_types"].items()}
+
+
 def retrieve(provider, uri, index):
-    kind = provider["type"]
-    timeout = provider.get("timeout", 15)
-    if kind == "folder":
-        target = inside(provider["path"], index.get(uri.cid, uri.cid))
-        with target.open("rb") as stream:
-            return read_bounded(stream, uri.length)
-    if kind == "http":
-        base = provider["url"].rstrip("/")
-        # Retrieval uses the CID alone; interpretation of compound suffixes is local.
-        headers = {}
-        if provider.get("token_env"):
-            token = os.environ.get(provider["token_env"])
-            if not token:
-                raise ProviderError("Provider credential environment variable is not set", "auth_missing")
-            if urlsplit(base).scheme != "https":
-                raise ProviderError("Authenticated providers require HTTPS", "auth_requires_https")
-            headers["Authorization"] = "Bearer " + token
-        return get_url(base + "/" + uri.cid, uri.length, timeout, headers)
-    if kind == "github":
-        owner, repo = provider["repo"].split("/")
-        relative = index.get(uri.cid, "/".join(filter(None, [provider.get("directory", "cids").strip("/"), uri.cid])))
-        api = provider.get("api_url", "https://api.github.com").rstrip("/")
-        url = api + "/repos/" + quote(owner, safe="") + "/" + quote(repo, safe="") + "/contents/" + quote(relative, safe="/")
-        if provider.get("ref", "HEAD") != "HEAD":
-            url += "?" + urlencode({"ref": provider["ref"]})
-        return get_url(url, uri.length, timeout, github_headers(provider))
-    if kind == "git":
-        relative = index.get(uri.cid, "/".join(filter(None, [provider.get("directory", "cids").strip("/"), uri.cid])))
-        return git_output(provider, ["show", provider.get("ref", "HEAD") + ":" + relative], uri.length)
-    raise ProviderError("Unknown provider type")
+    return PROVIDER_TYPES[provider["type"]].retrieve(provider, uri, index)
 
 
 def build_index(provider, max_bytes):
-    from .uri import compute_cid
-    result = {}
-    if provider["type"] == "folder":
-        root = Path(provider["path"]).expanduser().resolve()
-        for target in sorted(root.rglob("*")):
-            if not target.is_file() or target.is_symlink() or target.stat().st_size > max_bytes:
-                continue
-            relative = target.relative_to(root).as_posix()
-            with inside(root, relative).open("rb") as stream:
-                result[compute_cid(read_bounded(stream, max_bytes))] = relative
-    elif provider["type"] == "git":
-        directory = provider.get("directory", "")
-        files = git_output(provider, ["ls-tree", "-r", "-z", provider.get("ref", "HEAD"), "--", *([directory] if directory else [])])
-        for entry in files.split(b"\0"):
-            if not entry:
-                continue
-            metadata, name = entry.split(b"\t", 1)
-            if not metadata.startswith(b"100"):
-                continue
-            relative = name.decode("utf-8")
-            try:
-                data = git_output(provider, ["show", provider.get("ref", "HEAD") + ":" + relative], max_bytes)
-            except ProviderError:
-                continue
-            result[compute_cid(data)] = relative
-    else:
+    kind = PROVIDER_TYPES[provider["type"]]
+    if not kind.indexable:
         raise ProviderError("Use a local clone to index arbitrary repository filenames, or import a CID manifest")
-    return result
+    return kind.build_index(provider, max_bytes)

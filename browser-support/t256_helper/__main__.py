@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 import subprocess
 
+from .providers import PROVIDER_TYPES
 from .resolver import Resolver
 from .spec import SPEC
 
@@ -29,13 +30,13 @@ def parser():
     commands.add_parser("config", help="Show provider configuration (credentials remain in environment variables)")
     add = commands.add_parser("add", help="Add a content provider")
     add.add_argument("id")
-    add.add_argument("type", choices=["folder", "http", "github", "git"])
+    add.add_argument("type", choices=list(PROVIDER_TYPES))
     add.add_argument("location", help="Folder, base URL, owner/repo, or local Git clone")
-    add.add_argument("--ref", default="HEAD")
-    add.add_argument("--directory", default="cids")
+    add.add_argument("--ref", default=SPEC["provider_defaults"]["ref"])
+    add.add_argument("--directory", default=SPEC["provider_defaults"]["directory"])
     add.add_argument("--token-env", help="Name of a credential environment variable; never its value")
     add.add_argument("--use-gh", action="store_true", help="Use GitHub CLI login for a GitHub provider")
-    add.add_argument("--api-url", default="https://api.github.com", help="GitHub API base (supports Enterprise)")
+    add.add_argument("--api-url", default=SPEC["provider_defaults"]["api_url"], help="GitHub API base (supports Enterprise)")
     remove = commands.add_parser("remove"); remove.add_argument("id")
     for name in ("enable", "disable", "index"):
         command = commands.add_parser(name); command.add_argument("id")
@@ -75,15 +76,9 @@ def main():
         if args.command in ("init", "config"):
             print(json.dumps(config, indent=2))
         elif args.command == "add":
-            key = "path" if args.type in ("folder", "git") else "repo" if args.type == "github" else "url"
-            provider = {"id": args.id, "type": args.type, key: args.location, "enabled": True}
-            if args.type in ("git", "github"):
-                provider.update(ref=args.ref, directory=args.directory)
-            if args.type == "github":
-                provider.update(use_gh=args.use_gh, api_url=args.api_url)
-            if args.token_env:
-                provider["token_env"] = args.token_env
-            config["providers"].append(provider)
+            kind = PROVIDER_TYPES[args.type]
+            options = {name: getattr(args, name) for name in kind.options if getattr(args, name) is not None}
+            config["providers"].append({"id": args.id, "type": args.type, kind.location: args.location, "enabled": True, **options})
             resolver.configure(config)
             print("Added provider " + args.id)
         elif args.command == "remove":
