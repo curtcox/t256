@@ -184,7 +184,7 @@ Tools in CI and release that would have flagged the section 6 issues, so new dup
   check_structure.py complexity allows at most 10 paths per function (ruff C901, ESLint complexity). The two worst were split first: the command line (22) is now one function per command, with the same output, errors and exit codes on 36 commands, and the extension's resource adapter went from 24 to 11. 16 functions remain in the baseline, the worst 17; it may only shrink. 96 Python, 38 Node and WebKit tests pass.
 - [x] Enforce module-boundary contracts for the helper and web/extension code in CI ^tools-boundaries after:tools-survey who:claude needs:python,js,tests #tooling done:2026-12-24
   check_structure.py boundaries: import-linter holds the helper to one-way layers, and every module must be given one; it must use only the standard library. dependency-cruiser holds web/, extensions/ and implementations/ to nine contracts, for example that the script put into websites reaches no extension API, settings or reports. Shared t256 globals are counted; five are allowed. Planted violations of each contract were reported.
-- [ ] Run the structural checks in the release workflow and block releases on regressions ^tools-release-gate after:tools-duplication,tools-literal-rules,tools-complexity,tools-boundaries who:claude needs:shell,tests #tooling #release
+- [/] Run the structural checks in the release workflow and block releases on regressions ^tools-release-gate after:tools-duplication,tools-literal-rules,tools-complexity,tools-boundaries who:claude needs:shell,tests #tooling #release
   Wire into .github/workflows/release.yml and browser-support.yml; checkouts use plain git because the repository uses SHA-256 objects.
 
 ## Diagnostics
