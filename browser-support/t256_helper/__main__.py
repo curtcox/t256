@@ -8,6 +8,7 @@ import sys
 import subprocess
 
 from .resolver import Resolver
+from .spec import SPEC
 
 
 def default_directory():
@@ -48,7 +49,7 @@ def parser():
     fetch.add_argument("uri")
     fetch.add_argument("--output", type=Path, help="Write verified bytes to this file")
     serve = commands.add_parser("serve", help="Start the local resolver and settings page")
-    serve.add_argument("--port", type=int, default=25600)
+    serve.add_argument("--port", type=int, default=SPEC["port"])
     serve.add_argument("--open", action="store_true", help="Open the settings page")
     open_command = commands.add_parser("open", help="Open a t256 URI in the local browser gateway")
     open_command.add_argument("uri")

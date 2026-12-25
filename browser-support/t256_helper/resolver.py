@@ -16,15 +16,16 @@ from urllib.parse import urlsplit
 from urllib.error import HTTPError, URLError
 
 from .providers import ProviderError, build_index, retrieve
-from .uri import parse_uri, VerificationError
+from .spec import SPEC
+from .uri import cid_uri, VerificationError, parse_uri
 
 
 DEFAULT_CONFIG = {
     "version": 1,
-    "max_bytes": 64 * 1024 * 1024,
-    "cache_bytes": 256 * 1024 * 1024,
+    "max_bytes": SPEC["limits"]["content_bytes"],
+    "cache_bytes": SPEC["limits"]["cache_bytes"],
     "allowed_origins": [],
-    "providers": [{"id": "hashbin", "type": "http", "url": "https://256t.us", "enabled": True}],
+    "providers": [{**SPEC["default_provider"], "enabled": True}],
 }
 
 
@@ -150,7 +151,7 @@ def validate_index(mapping):
     if not isinstance(mapping, dict):
         raise ValueError("Index must map CIDs to relative filenames")
     for cid, path in mapping.items():
-        if not isinstance(cid, str) or parse_uri("t256:" + cid).cid != cid:
+        if not isinstance(cid, str) or cid_uri(cid).cid != cid:
             raise ValueError("Index keys must be CIDs without a scheme or suffix")
         if not isinstance(path, str) or not path or PurePosixPath(path).is_absolute() or ".." in PurePosixPath(path).parts or "\\" in path or ":" in path:
             raise ValueError("Index paths must be relative and cannot escape the provider")
@@ -271,7 +272,7 @@ class Resolver:
 
     def store(self, cid, content, budget):
         # Verify on every cache write (PRINCIPLES.md §6.2), not only at download.
-        uri = parse_uri("t256:" + cid)
+        uri = cid_uri(cid)
         if uri.cid != cid:
             raise ValueError("Cache key must be a bare CID")
         uri.verify(content)

@@ -701,6 +701,20 @@ would mean declaring `technicalAndInteraction` instead.
 
 The client is [vendored](web/vendor/subetha/README.md) and pinned by its hash.
 
+## Shared constants
+
+The URI grammar, media types, languages, limits, port, default provider and
+`web+tcontent` alias are declared once, in
+[t256_helper/spec.json](t256_helper/spec.json). The helper reads that file.
+`python3 browser-support/build_loader.py` writes the same values to `web/spec.mjs`
+for the pages and into the bundles used by classic scripts and extensions; run it
+after a change and commit the result.
+
+A few copies cannot read the file: `implementations/ecmascript/uri.mjs`, which stays
+byte for byte the same as in curtcox/256t.org, and static HTML and manifests.
+`tests/test_spec.py` compares those with the spec, and `tests/parity.test.mjs` sends
+the same input through the Python and JavaScript implementations.
+
 ## Validation
 
 These commands apply to the source checkout; the small downloadable runtime

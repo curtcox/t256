@@ -13,7 +13,7 @@ Architecture, protocol constraints, browser coverage targets and acceptance crit
 | --- | --- |
 | `PYTHONPATH=browser-support python3 -m unittest discover -s browser-support/tests -v` | Python resolver, gateway, i18n and desktop unit tests |
 | `npm --prefix browser-support test` | Node loader, browser-integration and i18n unit tests |
-| `python3 browser-support/build_loader.py` | Regenerate `browser-support/web/loader.js` from ESM sources |
+| `python3 browser-support/build_loader.py` | Regenerate `browser-support/web/spec.mjs` from `t256_helper/spec.json`, and `web/loader.js` from ESM sources |
 | `python3 browser-support/build_extensions.py` | Build Chromium, Firefox and Safari Web Extension bundles under `browser-support/dist/extensions/` |
 | `python3 browser-support/build_distribution.py` | Build source distribution `browser-support/dist/t256-desktop.zip` |
 | `python3 browser-support/build_packages.py` | Build per-platform standalone helper bundles under `browser-support/dist/packages/` |

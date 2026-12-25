@@ -1,8 +1,9 @@
 import { parseUri, readVerified } from '../../implementations/ecmascript/uri.mjs';
+import { spec } from './spec.mjs';
 
 /** A page opts in to provider access using the connection URL copied from the helper. */
 export class T256Client {
-  constructor(base, { timeout = 20000, maxBytes = 64 * 1024 * 1024 } = {}) {
+  constructor(base, { timeout = spec.limits.page_timeout_seconds * 1000, maxBytes = spec.limits.content_bytes } = {}) {
     const url = new URL(base);
     if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || url.username || url.password || !/^\/s\/[A-Za-z0-9_-]+$/.test(url.pathname) || url.search || url.hash) {
       throw new TypeError('Use the loopback connection URL supplied by the desktop helper');

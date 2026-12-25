@@ -3,7 +3,10 @@
 // maps it to the translation, with {name} placeholders for variable parts.
 // Anything without an entry stays English.
 
-export const languages = ['zh-Hans', 'pt-BR'];
+import { spec } from './spec.mjs';
+
+// English is the key of every catalog, so it has none of its own.
+export const languages = spec.languages.map(entry => entry.code).filter(code => code !== 'en');
 
 const identity = Object.assign((text, values) => format(text, values), { language: 'en', message: text => text });
 
@@ -19,9 +22,8 @@ function escape(text) {
 export function negotiate(preferred = []) {
   for (const value of preferred) {
     const tag = String(value).toLowerCase();
-    if (tag === 'zh' || tag === 'zh-cn' || tag === 'zh-sg' || tag.startsWith('zh-hans')) return 'zh-Hans';
-    if (tag === 'pt' || tag.startsWith('pt-')) return 'pt-BR';
-    if (tag === 'en' || tag.startsWith('en-')) return 'en';
+    const match = spec.languages.find(entry => entry.tags.includes(tag) || entry.prefixes.some(prefix => tag.startsWith(prefix)));
+    if (match) return match.code;
   }
   return 'en';
 }

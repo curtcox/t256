@@ -1,11 +1,13 @@
 import { parseUri } from '../../implementations/ecmascript/uri.mjs';
+import { spec } from './spec.mjs';
 
 // Browser compatibility alias only; the RFC parser remains t256-only.
-export const browserScheme = 'web+tcontent';
+export const browserScheme = spec.uri.browser_scheme;
+const alias = `${browserScheme}:`;
 
 export function parseBrowserUri(value) {
   if (typeof value !== 'string') throw new TypeError('Expected a t256 URI or browser-compatible link');
-  return parseUri(value.replace(/^web\+tcontent:/i, 't256:'));
+  return parseUri(value.slice(0, alias.length).toLowerCase() === alias ? `${spec.uri.scheme}:${value.slice(alias.length)}` : value);
 }
 
 export function parseHandlerFragment(hash) {

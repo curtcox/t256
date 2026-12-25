@@ -8,6 +8,7 @@ import shutil
 import zipfile
 from build_loader import uri_bundle
 import problem_reports
+from t256_helper.spec import SPEC
 
 
 def build(destination, firefox_protocol_handler=False, safari_native_app=False):
@@ -23,7 +24,7 @@ def build(destination, firefox_protocol_handler=False, safari_native_app=False):
         # The popup translates helper messages with the helper pages' catalogs.
         shutil.copy2(source.parents[1] / "web/i18n.mjs", target / "i18n.mjs")
         shutil.copytree(source.parents[1] / "web/locales", target / "locales", dirs_exist_ok=True)
-        for name in ("problem-reports.mjs", "problem-reports-config.mjs"):
+        for name in ("spec.mjs", "problem-reports.mjs", "problem-reports-config.mjs"):
             shutil.copy2(source.parents[1] / "web" / name, target / name)
         shutil.copytree(source.parents[1] / "web/vendor", target / "vendor", dirs_exist_ok=True)
         if browser == "firefox":
@@ -38,7 +39,7 @@ def build(destination, firefox_protocol_handler=False, safari_native_app=False):
                 # Opt-in only so the extension does not compete with website or OS registrations by default.
                 shutil.copytree(firefox_extras, target, dirs_exist_ok=True)
                 manifest["protocol_handlers"] = [{
-                    "protocol": "web+tcontent",
+                    "protocol": SPEC["uri"]["browser_scheme"],
                     "name": "t256 extension viewer",
                     "uriTemplate": "handler.html#uri=%s",
                 }]

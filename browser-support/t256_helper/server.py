@@ -23,8 +23,9 @@ from . import __version__
 from .i18n import LANGUAGES, negotiate, translate_html
 from .install import install as install_registration, registration_status, uninstall as uninstall_registration
 from .resolver import ResolutionError, save_json
+from .spec import SPEC
 from .transform import css_urls, transform_page
-from .uri import media_type, parse_uri
+from .uri import SCHEME, media_type, parse_uri
 
 
 ASSETS = Path(__file__).resolve().parents[1] / "web"
@@ -70,7 +71,7 @@ class Gateway(ThreadingHTTPServer):
         self.server_name = "localhost"
         self.server_port = self.server_address[1]
 
-    def __init__(self, resolver, port=25600):
+    def __init__(self, resolver, port=SPEC["port"]):
         super().__init__(("127.0.0.1", port), Handler)
         self.resolver = resolver
         self.origin = "http://127.0.0.1:" + str(self.server_port)
@@ -180,11 +181,11 @@ class Handler(BaseHTTPRequestHandler):
         parts = urlsplit(self.path)
         if parts.path == "/health":
             return self.json(200, {"service": "t256-helper", "version": 1})
-        assets = {"/": "settings.html", "/settings.mjs": "settings.mjs", "/loader.mjs": "loader.mjs", "/loader.js": "loader.js", "/demo.html": "demo.html", "/demo.js": "demo.js", "/i18n.mjs": "i18n.mjs"}
+        assets = {"/": "settings.html", "/settings.mjs": "settings.mjs", "/loader.mjs": "loader.mjs", "/loader.js": "loader.js", "/demo.html": "demo.html", "/demo.js": "demo.js", "/i18n.mjs": "i18n.mjs", "/spec.mjs": "spec.mjs"}
         assets.update({"/" + name: name for name in REPORT_ASSETS})
         locales = {"/locales/" + language + ".json" for language in LANGUAGES}
         cid_assets = {"/implementations/ecmascript/cid.js", "/implementations/ecmascript/uri.mjs"}
-        public_assets = {"/resolve.html", "/resolve.webmanifest", "/browser-support/web/resolver.mjs", "/browser-support/web/web-client.mjs", "/browser-support/web/loader.mjs", "/browser-support/web/protocol-handler.mjs", "/browser-support/web/connection-preference.mjs", "/browser-support/web/pwa.mjs", "/browser-support/web/i18n.mjs", "/browser-support/web/icon-192.png", "/browser-support/web/icon-512.png"}
+        public_assets = {"/resolve.html", "/resolve.webmanifest", "/browser-support/web/resolver.mjs", "/browser-support/web/web-client.mjs", "/browser-support/web/loader.mjs", "/browser-support/web/protocol-handler.mjs", "/browser-support/web/connection-preference.mjs", "/browser-support/web/pwa.mjs", "/browser-support/web/i18n.mjs", "/browser-support/web/spec.mjs", "/browser-support/web/icon-192.png", "/browser-support/web/icon-512.png"}
         public_assets |= {"/browser-support/web" + path for path in locales} | {"/browser-support/web/" + name for name in REPORT_ASSETS}
         if parts.path in public_assets:
             path = ASSETS.parents[1] / parts.path.lstrip("/")
@@ -249,7 +250,7 @@ class Handler(BaseHTTPRequestHandler):
                                        "url": self.server.content_url(uri, token), **provenance})
             if operation not in ("resource", "view", "raw") or len(route) != 5:
                 return self.json(404, {"error": "Unknown content operation"})
-            uri, content, provenance = self.server.resolver.resolve("t256:" + route[4])
+            uri, content, provenance = self.server.resolver.resolve(SCHEME + ":" + route[4])
             mime = media_type(uri)
             transformed = False
             make_url = lambda item, navigation=False: self.server.content_url(item, token, navigation)
@@ -340,7 +341,7 @@ class Handler(BaseHTTPRequestHandler):
             self.json(502, {"error": "Provider operation failed"})
 
 
-def serve(resolver, port=25600, open_browser=False):
+def serve(resolver, port=SPEC["port"], open_browser=False):
     server = Gateway(resolver, port)
     save_json(resolver.directory / "runtime.json", {"pid": os.getpid(), "origin": server.origin,
                                                   "settings_url": server.settings_url, "view": server.view,

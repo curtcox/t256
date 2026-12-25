@@ -5,6 +5,13 @@ import hashlib
 import re
 from dataclasses import dataclass
 
+from .spec import SPEC
+
+
+SCHEME = SPEC["uri"]["scheme"]
+INLINE_BYTES = SPEC["uri"]["inline_bytes"]
+URI_PATTERN = re.compile("(?i:" + re.escape(SCHEME) + "):(" + SPEC["uri"]["cid"] + ")(" + SPEC["uri"]["suffix"] + ")")
+
 
 class VerificationError(ValueError):
     pass
@@ -24,7 +31,7 @@ def decode(value):
 def compute_cid(content):
     if len(content) >= 2**48:
         raise ValueError("Content exceeds the 48-bit length limit")
-    payload = content if len(content) <= 64 else hashlib.sha512(content).digest()
+    payload = content if len(content) <= INLINE_BYTES else hashlib.sha512(content).digest()
     return encode(len(content).to_bytes(6, "big")) + encode(payload)
 
 
@@ -37,7 +44,7 @@ class URI:
 
     @property
     def text(self):
-        return "t256:" + self.cid + self.suffix
+        return SCHEME + ":" + self.cid + self.suffix
 
     def verify(self, content):
         if compute_cid(content) != self.cid:
@@ -47,30 +54,22 @@ class URI:
 def parse_uri(value):
     if not isinstance(value, str):
         raise ValueError("Expected a t256 URI")
-    match = re.fullmatch(r"(?i:t256):([A-Za-z0-9_-]{8,94})((?:\.[A-Za-z0-9]+)*)", value)
+    match = URI_PATTERN.fullmatch(value)
     if not match:
         raise ValueError("Expected t256:<CID>[.suffix], without //, escapes, query, or fragment")
     cid, suffix = match.groups()
     length = int.from_bytes(decode(cid[:8]), "big")
     payload = decode(cid[8:])
-    expected = length if length <= 64 else 64
+    expected = length if length <= INLINE_BYTES else hashlib.sha512().digest_size
     if len(payload) != expected:
         raise ValueError("CID payload length does not match its length prefix")
-    return URI(cid, suffix.lower(), length, payload if length <= 64 else None)
+    return URI(cid, suffix.lower(), length, payload if length <= INLINE_BYTES else None)
 
 
-MIME_TYPES = {
-    "txt": "text/plain", "html": "text/html", "htm": "text/html",
-    "css": "text/css", "js": "text/javascript", "mjs": "text/javascript",
-    "json": "application/json", "svg": "image/svg+xml", "png": "image/png",
-    "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif",
-    "webp": "image/webp", "avif": "image/avif", "ico": "image/x-icon",
-    "pdf": "application/pdf", "zip": "application/zip", "gz": "application/gzip",
-    "mp3": "audio/mpeg", "wav": "audio/wav", "mp4": "video/mp4", "vtt": "text/vtt",
-    "webm": "video/webm", "woff": "font/woff", "woff2": "font/woff2",
-    "wasm": "application/wasm",
-}
+def cid_uri(value):
+    """Parse a CID, with or without a suffix, that has no scheme."""
+    return parse_uri(SCHEME + ":" + value)
 
 
 def media_type(uri):
-    return MIME_TYPES.get(uri.suffix.rsplit(".", 1)[-1], "application/octet-stream")
+    return SPEC["media_types"].get(uri.suffix.rsplit(".", 1)[-1], SPEC["default_media_type"])

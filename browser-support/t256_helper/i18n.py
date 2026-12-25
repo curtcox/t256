@@ -10,8 +10,11 @@ import json
 from pathlib import Path
 import re
 
+from .spec import SPEC
+
 LOCALES = Path(__file__).resolve().parents[1] / "web" / "locales"
-LANGUAGES = ("zh-Hans", "pt-BR")
+# English is the key of every catalog, so it has none of its own.
+LANGUAGES = tuple(entry["code"] for entry in SPEC["languages"] if entry["code"] != "en")
 
 
 def negotiate(accept_language):
@@ -29,12 +32,9 @@ def negotiate(accept_language):
         if tag and quality > 0:
             ranked.append((-quality, position, tag.lower()))
     for _, _, tag in sorted(ranked):
-        if tag in ("zh", "zh-cn", "zh-sg") or tag.startswith("zh-hans"):
-            return "zh-Hans"
-        if tag == "pt" or tag.startswith("pt-"):
-            return "pt-BR"
-        if tag == "en" or tag.startswith("en-"):
-            return "en"
+        for entry in SPEC["languages"]:
+            if tag in entry["tags"] or tag.startswith(tuple(entry["prefixes"])):
+                return entry["code"]
     return "en"
 
 

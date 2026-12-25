@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { computeCid, mediaType, parseUri } from '../../implementations/ecmascript/uri.mjs';
 import { languages, negotiate } from '../web/i18n.mjs';
 import { T256Client } from '../web/loader.mjs';
+import { spec } from '../web/spec.mjs';
 import { T256WebClient } from '../web/web-client.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -64,10 +65,11 @@ test('Python and JavaScript choose the same language', () => {
 });
 
 test('Python and JavaScript start from the same limits and provider', () => {
-  const { config, port } = python({ uris: [], preferences: [] });
+  const { config, port, spec: shared } = python({ uris: [], preferences: [] });
+  assert.deepEqual(spec, shared);
   const page = new T256Client(`http://127.0.0.1:${port}/s/key`), web = new T256WebClient();
   assert.equal(page.maxBytes, config.max_bytes); assert.equal(web.maxBytes, config.max_bytes);
   assert.equal(page.timeout, web.timeout);
   assert.deepEqual(web.providers, config.providers.map(provider => provider.url));
-  assert.equal(port, 25600);
+  assert.equal(port, spec.port);
 });

@@ -1,8 +1,9 @@
 import { parseUri, readVerified, mediaType } from '../../implementations/ecmascript/uri.mjs';
+import { spec } from './spec.mjs';
 
 /** No-install fallback for inline content and public HTTP(S) providers with CORS. */
 export class T256WebClient {
-  constructor(providers = ['https://256t.us'], { maxBytes = 64 * 1024 * 1024, timeout = 20000 } = {}) {
+  constructor(providers = [spec.default_provider.url], { maxBytes = spec.limits.content_bytes, timeout = spec.limits.page_timeout_seconds * 1000 } = {}) {
     this.providers = providers.map(value => {
       const url = new URL(value);
       if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new TypeError('Use HTTP(S) base URLs without credentials, queries, or fragments');

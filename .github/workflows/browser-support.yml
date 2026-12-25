@@ -37,10 +37,10 @@ jobs:
         env:
           PYTHONPATH: browser-support
         run: python -m unittest discover -s browser-support/tests -v
-      - name: Verify classic loader matches its modules
+      - name: Verify generated constants and classic loader match their sources
         run: |
           python browser-support/build_loader.py
-          git diff --exit-code -- browser-support/web/loader.js
+          git diff --exit-code -- browser-support/web/loader.js browser-support/web/spec.mjs
       - name: Browser loader and i18n tests
         run: npm --prefix browser-support test
       - name: Build extension packages

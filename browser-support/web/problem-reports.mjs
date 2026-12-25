@@ -4,8 +4,12 @@
 // address of a page: steps have fixed names, and error text is kept only when it is a known wording.
 import { offerReport, openReportDialog, Reporter } from './vendor/subetha/reports.js';
 import config from './problem-reports-config.mjs';
+import { spec } from './spec.mjs';
 
 export const RELAY = 'https://subetha.us';
+
+const schemes = [spec.uri.browser_scheme, spec.uri.scheme].map(scheme => scheme.replace('+', '\\+')).join('|');
+const IDENTIFIERS = new RegExp(`\\b(?:${schemes}):(?://)?[A-Za-z0-9_-]+[^\\s"'<>]*`, 'gi');
 
 const fields = (value, names) => value !== null && typeof value === 'object' && !Array.isArray(value)
   && Object.keys(value).sort().join() === names;
@@ -129,7 +133,7 @@ export function createProblemReports({ page, version = '0.1.0', secrets = () => 
   const reporter = new Reporter({
     app: 't256', version, relay: RELAY, page: () => `/${page}`, topic: settings?.topic ?? null, key: settings?.key ?? null, storage,
     // Longest first: removing a short value could split a longer one and leave the rest of it.
-    remove: [() => secrets().filter(value => typeof value === 'string').sort((a, b) => b.length - a.length), /\b(?:web\+tcontent|t256):(?:\/\/)?[A-Za-z0-9_-]+[^\s"'<>]*/gi, /\bhttps?:\/\/[^\s"'<>]+/gi, /\bAAAA[A-Za-z0-9_-]{4,}/g, /[A-Za-z0-9_-]{60,}/g],
+    remove: [() => secrets().filter(value => typeof value === 'string').sort((a, b) => b.length - a.length), IDENTIFIERS, /\bhttps?:\/\/[^\s"'<>]+/gi, /\bAAAA[A-Za-z0-9_-]{4,}/g, /[A-Za-z0-9_-]{60,}/g],
   });
   const ready = () => before().catch(() => {});
   const reports = {

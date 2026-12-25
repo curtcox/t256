@@ -9,7 +9,8 @@ import sys
 from t256_helper import i18n
 from t256_helper.__main__ import parser
 from t256_helper.resolver import DEFAULT_CONFIG
-from t256_helper.uri import MIME_TYPES, media_type, parse_uri
+from t256_helper.spec import SPEC
+from t256_helper.uri import media_type, parse_uri
 
 
 def parsed(value):
@@ -27,7 +28,8 @@ if __name__ == "__main__":
         "uris": [parsed(value) for value in request["uris"]],
         "languages": [i18n.negotiate(", ".join(tags)) for tags in request["preferences"]],
         "translated": list(i18n.LANGUAGES),
-        "mime": MIME_TYPES,
+        "mime": SPEC["media_types"],
         "config": DEFAULT_CONFIG,
         "port": parser().parse_args(["serve"]).port,
+        "spec": SPEC,
     }, sys.stdout)
