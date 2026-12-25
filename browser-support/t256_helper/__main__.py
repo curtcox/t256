@@ -20,7 +20,7 @@ def default_directory():
     return Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "t256"
 
 
-def main():
+def parser():
     parser = argparse.ArgumentParser(description="Resolve verified t256 content using your selected providers")
     parser.add_argument("--state", type=Path, default=default_directory(), help="Settings and cache directory")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -63,7 +63,11 @@ def main():
     install.add_argument("--replace", action="store_true", help="Overwrite an existing per-user t256 registration")
     commands.add_parser("uninstall", help="Remove registrations created by this helper")
     commands.add_parser("status", help="Show per-user OS registration status")
-    args = parser.parse_args()
+    return parser
+
+
+def main():
+    args = parser().parse_args()
     try:
         resolver = Resolver(args.state)
         config = json.loads(json.dumps(resolver.config))
