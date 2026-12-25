@@ -157,7 +157,7 @@ From the 2026-12-20 architecture review: shared constants and rules are restated
 - [x] Make the helper's HTTP routes and served assets table-driven ^sst-server-routes who:claude needs:python,tests #architecture done:2026-12-24
   server.py do_GET has four overlapping asset sets with separate MIME/CSP logic and an if-chain repeating admin checks. One table: path, access (public/admin/capability), handler, MIME, CSP; stop reaching into the repository with ASSETS.parents[1].
   assets.py lists every public file with its policy and api.py every management operation; server.py looks both up. 5,325 requests sent to the old and new servers gave the same status, headers and body, except that locale files now carry the helper's content policy like the scripts beside them. tests/test_routes.py checks that each operation needs the settings capability and that every module a served page imports is served. 80 Python and WebKit tests pass.
-- [ ] Declare provider failure codes, HTTP statuses and their mapping to client error codes in one table ^sst-failure-codes who:claude needs:python,js,tests #architecture
+- [/] Declare provider failure codes, HTTP statuses and their mapping to client error codes in one table ^sst-failure-codes who:claude needs:python,js,tests #architecture
   failure_details in resolver.py and the auth_required/missing_provider classification in server.py duplicate code lists; clients and locales should consume the same table.
 - [ ] Check or generate extension _locales against the web message catalogs ^sst-extension-locales who:claude needs:python,js,tests #architecture #i18n
   extensions/shared/_locales/*/messages.json is a third catalog format; assert every language in the web catalogs has an extension locale and shared strings agree.
