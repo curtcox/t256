@@ -752,9 +752,12 @@ Not chosen:
 - **PMD CPD** needs a Java runtime for what jscpd already does. It was not run.
 - **ruff `PLR0912`, `PLR0911` and `PLR0915`** named only functions that `C901` names too.
 
-`check_structure.py` runs them (after `npm --prefix browser-support ci`) and CI requires it. What it
+`check_structure.py` runs them (after `npm --prefix browser-support ci` and
+`pip install -r browser-support/requirements-checks.txt`) and CI requires it. What it
 still allows is in [structure-baseline.json](structure-baseline.json), which may only shrink: an
 improvement fails too, until `check_structure.py --update` lowers the baseline to match.
+
+Complexity is the sum for all functions of one name in a file, so another unnamed one counts too.
 
 Import checks see only imports: they would not have found the old extension scripts' shared globals.
 

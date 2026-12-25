@@ -132,7 +132,27 @@ def literals():
     return total((file + ": " + value, 1) for file, value in problems)
 
 
-CHECKS = {"clones": clones, "literals": literals}
+COMPLEXITY = 10
+
+
+def complexity():
+    """Functions with more than ten independent paths."""
+    ruff = subprocess.run([sys.executable, "-m", "ruff", "check", "--isolated", "--no-cache", "--select", "C901", "--config", f"lint.mccabe.max-complexity={COMPLEXITY}",
+                           "--output-format", "json", *map(str, python_files())], capture_output=True, encoding="utf-8")
+    if ruff.returncode not in (0, 1) or not ruff.stdout:
+        raise SystemExit("ruff failed (pip install -r browser-support/requirements-checks.txt):\n" + ruff.stderr)
+    problems = [(Path(item["filename"]).relative_to(ROOT).as_posix(), item["message"]) for item in json.loads(ruff.stdout)]
+    problems += eslint("complexity", COMPLEXITY)
+    return total((file + ": " + function_name(message), int(re.search(r"\d+", message.replace(function_name(message), "")).group())) for file, message in problems)
+
+
+def function_name(message):
+    """The function in "`name` is too complex (12 > 10)" or "Function 'name' has a complexity of 12."""
+    quoted = re.match(r"`([^`]+)` is too|(?:[\w ]+)'([^']+)' has", message)
+    return (quoted.group(1) or quoted.group(2)) if quoted else "unnamed functions"
+
+
+CHECKS = {"clones": clones, "literals": literals, "complexity": complexity}
 
 
 def compare(found, allowed):

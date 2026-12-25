@@ -1,0 +1,2 @@
+# For check_structure.py, in CI and before a release. The helper itself has no dependencies.
+ruff==0.15.16

@@ -2,5 +2,23 @@
   "clones": {},
   "literals": {
     "browser-support/web/demo.js: t256:": 1
+  },
+  "complexity": {
+    "browser-support/build_extensions.py: build": 13,
+    "browser-support/extensions/shared/background.mjs: unnamed functions": 11,
+    "browser-support/extensions/shared/links.mjs: unnamed functions": 11,
+    "browser-support/extensions/shared/popup.mjs: refreshWatch": 13,
+    "browser-support/extensions/shared/resources.mjs: adapt": 11,
+    "browser-support/t256_helper/desktop.py: ensure_gateway": 13,
+    "browser-support/t256_helper/install.py: install": 17,
+    "browser-support/t256_helper/install.py: uninstall": 15,
+    "browser-support/web/loader.mjs: hydrateNow": 17,
+    "browser-support/web/problem-reports.mjs: failed": 16,
+    "browser-support/web/problem-reports.mjs: parseProblemReports": 12,
+    "browser-support/web/pwa.mjs: unnamed functions": 11,
+    "browser-support/web/pwa.mjs: validatePwaManifest": 14,
+    "browser-support/web/resolver.mjs: unnamed functions": 17,
+    "browser-support/web/web-client.mjs: read": 16,
+    "implementations/ecmascript/uri.mjs: readVerified": 11
   }
 }

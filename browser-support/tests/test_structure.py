@@ -57,5 +57,16 @@ class LiteralTests(unittest.TestCase):
             self.assertEqual(self.found(source), [], source)
 
 
+class ComplexityTests(unittest.TestCase):
+    def test_functions_are_named_without_their_line(self):
+        for message, name in (("`do_GET` is too complex (31 > 10)", "do_GET"), ("Async method 'read' has a complexity of 16. Maximum allowed is 10.", "read"),
+                              ("Function 'process' has a complexity of 23. Maximum allowed is 10.", "process"),
+                              ("Async arrow function has a complexity of 17. Maximum allowed is 10.", "unnamed functions")):
+            self.assertEqual(check_structure.function_name(message), name)
+
+    def test_another_problem_of_the_same_name_counts(self):
+        self.assertEqual(check_structure.total([("a", 11), ("b", 2), ("a", 12)]), {"a": 23, "b": 2})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -83,7 +83,8 @@ jobs:
           node-version: '22'
       - run: npm ci
         working-directory: browser-support
-      - name: Compare copied code and spec literals with the baseline
+      - run: pip install -r browser-support/requirements-checks.txt
+      - name: Compare copied code, spec literals and complexity with the baseline
         run: python browser-support/check_structure.py
 
   browsers:

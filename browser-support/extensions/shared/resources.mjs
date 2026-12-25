@@ -45,6 +45,14 @@ const mentionsIdentifier = (element, attribute) => {
   return attribute === 'srcset' ? value.split(/[\s,]+/).some(hasScheme) : hasScheme(value);
 };
 
+const playerOf = element => (['AUDIO', 'VIDEO', 'SOURCE', 'TRACK'].includes(element.tagName) ? element.closest('audio,video') : null);
+
+/** Set what an element needs to use a helper address: links leak nothing, and other loads are anonymous. */
+function allowSource(element) {
+  if (element.tagName === 'A') element.rel = 'noopener noreferrer';
+  else for (const loader of [element, playerOf(element)]) if (loader) loader.crossOrigin = 'anonymous';
+}
+
 function createAdapter(base, signal) {
   // The helper applies the size limit chosen in its settings.
   const client = new T256Client(base, { maxBytes: Infinity });
@@ -81,28 +89,30 @@ function createAdapter(base, signal) {
     const { url, parsed } = await resolve(original.trim());
     return element.tagName === 'A' ? `${client.base}/view/${parsed.cid}${parsed.suffix}` : url;
   };
+  // Never mutate after teardown.
+  const live = element => !signal?.aborted && element.isConnected;
+  /** Adapt one attribute, unless the page changes it meanwhile. Returns whether it did. */
+  const adaptAttribute = async (element, attribute, onError) => {
+    const original = element.getAttribute(attribute);
+    let value;
+    try { value = await replacement(element, attribute, original, onError); }
+    catch (error) {
+      if (!signal?.aborted) onError(error);
+      return false;
+    }
+    if (!live(element) || value === original || element.getAttribute(attribute) !== original) return false;
+    allowSource(element);
+    element.setAttribute(attribute, value);
+    return true;
+  };
   return {
     async adapt(element, { media, onError }) {
-      if (!element.isConnected || (element.tagName === 'LINK' && element.rel !== 'stylesheet')) return 0;
+      if (element.tagName === 'LINK' && element.rel !== 'stylesheet') return 0;
       let adapted = 0;
       for (const attribute of REFERENCES[element.tagName] ?? []) {
-        if (signal?.aborted || !element.isConnected) break;
-        if (!mentionsIdentifier(element, attribute)) continue;
-        const original = element.getAttribute(attribute);
-        let value;
-        try { value = await replacement(element, attribute, original, onError); }
-        catch (error) {
-          if (!signal?.aborted) onError(error);
-          continue;
-        }
-        // Preserve page edits made while retrieval was in flight and never mutate after teardown.
-        if (signal?.aborted || !element.isConnected || value === original || element.getAttribute(attribute) !== original) continue;
-        const player = ['AUDIO', 'VIDEO', 'SOURCE', 'TRACK'].includes(element.tagName) ? element.closest('audio,video') : null;
-        if (element.tagName === 'A') element.rel = 'noopener noreferrer';
-        else element.crossOrigin = 'anonymous';
-        if (player) player.crossOrigin = 'anonymous';
-        element.setAttribute(attribute, value); adapted++;
-        if (player && attribute === 'src' && element.tagName !== 'TRACK') media.add(player);
+        if (!live(element) || !mentionsIdentifier(element, attribute) || !await adaptAttribute(element, attribute, onError)) continue;
+        adapted++;
+        if (attribute === 'src' && element.tagName !== 'TRACK' && playerOf(element)) media.add(playerOf(element));
       }
       return adapted;
     },
