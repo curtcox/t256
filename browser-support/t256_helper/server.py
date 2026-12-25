@@ -18,6 +18,7 @@ import webbrowser
 
 from .api import OPERATION_PATHS, OPERATIONS, resolution
 from .assets import ASSETS
+from .failures import CLIENT, unresolved
 from .resolver import ResolutionError, save_json
 from .spec import SPEC
 from .transform import css_urls, transform_page
@@ -192,7 +193,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.manage(operation, fields) if self.admin() else self.json(403, DENIED)
         route = parts.path.split("/")
         if len(route) < 4 or route[1] != "s" or not self.content_access(route[2]):
-            return self.json(403, {"error": "A valid content access capability is required", "code": "expired_connection"})
+            return self.refuse("expired_connection", "A valid content access capability is required")
         self.opaque_content = self.headers.get("Origin") == "null"
         self.content(route[2], route[3], route[4:], fields)
 
@@ -230,10 +231,11 @@ class Handler(BaseHTTPRequestHandler):
         except (OSError, RuntimeError):
             self.json(502, {"error": operation.failure})
 
+    def refuse(self, code, message, **details):
+        self.json(CLIENT[code]["status"], {"error": message, "code": code, **details})
+
     def unresolved(self, error):
-        auth = any(item.get("code") in ("auth_missing", "auth_unavailable", "http_401", "http_403") for item in error.failures)
-        code = "auth_required" if auth else "provider_unavailable" if self.server.resolver.has_enabled_providers() else "missing_provider"
-        self.json(404, {"error": str(error), "code": code, "failures": error.failures})
+        self.refuse(unresolved(error.failures, self.server.resolver.has_enabled_providers()), str(error), failures=error.failures)
 
     def content(self, token, operation, rest, fields):
         try:
@@ -247,9 +249,9 @@ class Handler(BaseHTTPRequestHandler):
         except ResolutionError as error:
             self.unresolved(error)
         except (ValueError, UnicodeError) as error:
-            self.json(400, {"error": str(error), "code": "invalid_uri"})
+            self.refuse("invalid_uri", str(error))
         except (OSError, RuntimeError):
-            self.json(502, {"error": "Provider retrieval failed", "code": "provider_error"})
+            self.refuse("provider_error", CLIENT["provider_error"]["message"])
 
     def representation(self, uri, content, token, operation):
         mime = media_type(uri)

@@ -183,6 +183,12 @@ class DesktopTests(unittest.TestCase):
                 self.assertEqual(auth.exception.code, "auth_required")
                 self.assertEqual(auth.exception.failures[0]["code"], "auth_missing")
 
+            # An enabled provider without the content is not a missing provider.
+            absent = ResolutionError([{"provider": "private", "code": "not_found", "reason": "Content or provider location was not found"}])
+            with patch.object(resolver, "resolve", side_effect=absent), self.assertRaises(LaunchError) as unavailable:
+                open_uri(resolver, hashed_uri, verify=True)
+            self.assertEqual(unavailable.exception.code, "provider_unavailable")
+
             # 5. Expired helper connection (HTTP 403 on runtime validation & grant)
             (Path(directory) / "runtime.json").write_text(json.dumps(runtime), encoding="utf-8")
             forbidden = HTTPError(runtime["origin"] + "/api/config", 403, "Forbidden", {}, None)

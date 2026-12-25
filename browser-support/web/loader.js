@@ -370,6 +370,77 @@ const spec = {
     "type": "http",
     "url": "https://256t.us"
   },
+  "failures": {
+    "provider": {
+      "provider_error": "Provider retrieval failed",
+      "redirect_refused": "Provider redirected outside its allowed origin or supplied URL credentials",
+      "size_mismatch": "Provider returned more bytes than the content identifier allows",
+      "invalid_provider": "Provider URL is invalid",
+      "path_escape": "File index points outside the selected provider",
+      "auth_missing": "Selected credential environment variable is not set",
+      "auth_unavailable": "Selected GitHub CLI login is unavailable; sign in and retry",
+      "auth_requires_https": "Authenticated providers require HTTPS",
+      "repository_unavailable": "Git could not read the selected repository or revision",
+      "verification_failed": "Content did not match its identifier",
+      "not_found": "Content or provider location was not found",
+      "access_denied": "Provider access was denied",
+      "timeout": "Provider retrieval timed out",
+      "network_error": "Provider network connection failed",
+      "invalid_data": "Provider data or file index is invalid"
+    },
+    "http": {
+      "401": "Authentication was rejected",
+      "403": "Access was denied or rate limited",
+      "404": "Content was not found or repository access was not granted",
+      "429": "Provider rate limit was reached",
+      "451": "Content is unavailable for legal reasons",
+      "other": "Provider request failed"
+    },
+    "authentication": [
+      "auth_missing",
+      "auth_unavailable",
+      "http_401",
+      "http_403"
+    ],
+    "client": {
+      "expired_connection": {
+        "status": 403,
+        "message": "Helper connection expired; restart or reopen from helper settings"
+      },
+      "origin_not_granted": {
+        "message": "Grant this website access in the helper settings first"
+      },
+      "auth_required": {
+        "status": 404,
+        "message": "Provider authentication is missing or was rejected"
+      },
+      "missing_provider": {
+        "status": 404,
+        "message": "No enabled content providers are configured"
+      },
+      "provider_unavailable": {
+        "status": 404,
+        "message": "No selected provider returned matching content"
+      },
+      "invalid_uri": {
+        "status": 400,
+        "message": "Expected t256:<CID>[.suffix], without //, escapes, query, or fragment"
+      },
+      "provider_error": {
+        "status": 502,
+        "message": "Provider retrieval failed"
+      },
+      "helper_error": {
+        "message": "Provider operation failed"
+      },
+      "helper_unavailable": {
+        "message": "Helper could not start; check helper.log in the settings directory"
+      },
+      "browser_launch_blocked": {
+        "message": "Browser launch was blocked or no default browser is available"
+      }
+    }
+  },
   "viewer_url": "https://256t.org/resolve.html"
 };
 

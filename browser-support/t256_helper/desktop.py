@@ -12,37 +12,13 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 import webbrowser
 
+from .failures import LaunchError, unresolved
 from .resolver import ResolutionError
 from .uri import parse_uri
 
 
 ENTRY = Path(__file__).resolve().parents[1] / "run.py"
 STARTUP_TIMEOUT = 30
-AUTH_FAILURE_CODES = frozenset({"auth_missing", "auth_unavailable", "http_401", "http_403"})
-
-
-class LaunchError(RuntimeError):
-    """Typed launch diagnostic; never includes credentials or bearer URLs."""
-
-    def __init__(self, code, message, failures=None):
-        super().__init__(message)
-        self.code = code
-        self.message = message
-        self.failures = list(failures or [])
-
-    def to_dict(self):
-        result = {"error": self.message, "code": self.code}
-        if self.failures:
-            result["failures"] = self.failures
-        return result
-
-
-def classify_resolution_error(error, has_enabled_providers=True):
-    if any(item.get("code") in AUTH_FAILURE_CODES for item in error.failures):
-        return LaunchError("auth_required", "Provider authentication is missing or was rejected", error.failures)
-    if not has_enabled_providers:
-        return LaunchError("missing_provider", "No enabled content providers are configured", error.failures)
-    return LaunchError("missing_provider", str(error), error.failures)
 
 
 def launch_browser(url, opener=None):
@@ -51,7 +27,7 @@ def launch_browser(url, opener=None):
     except webbrowser.Error:
         opened = False
     if not opened:
-        raise LaunchError("browser_launch_blocked", "Browser launch was blocked or no default browser is available")
+        raise LaunchError("browser_launch_blocked")
     return True
 
 
@@ -68,7 +44,7 @@ def running_gateway(resolver):
                 raise ValueError("Unsupported running helper")
     except HTTPError as error:
         if error.code == 403:
-            raise LaunchError("expired_connection", "Helper connection expired; restart or reopen from helper settings") from error
+            raise LaunchError("expired_connection") from error
         raise
     return runtime
 
@@ -112,7 +88,7 @@ def ensure_gateway(resolver):
                                        stdin=subprocess.DEVNULL, stdout=output, stderr=output, **options)
         while time.monotonic() < deadline:
             if process.poll() is not None:
-                raise LaunchError("helper_unavailable", "Helper could not start; check helper.log in the settings directory")
+                raise LaunchError("helper_unavailable")
             try:
                 return running_gateway(resolver)
             except (OSError, ValueError, KeyError, LaunchError):
@@ -133,12 +109,12 @@ def preflight_uri(resolver, uri, verify=False):
     has_enabled = resolver.has_enabled_providers()
     cached = (resolver.cache / uri.cid).exists()
     if not has_enabled and not cached:
-        raise LaunchError("missing_provider", "No enabled content providers are configured")
+        raise LaunchError("missing_provider")
     if verify:
         try:
             resolver.resolve(uri.text)
         except ResolutionError as error:
-            raise classify_resolution_error(error, has_enabled) from error
+            raise LaunchError(unresolved(error.failures, has_enabled), failures=error.failures) from error
 
 
 def open_uri(resolver, value, destination="browser", opener=None, verify=False):
@@ -178,7 +154,7 @@ def dispatch(resolver, message, opener=None):
         runtime = ensure_gateway(resolver)
         origin = message.get("origin")
         if origin not in resolver.config.get("allowed_origins", []):
-            raise LaunchError("origin_not_granted", "Grant this website access in the helper settings first")
+            raise LaunchError("origin_not_granted")
         request = Request(runtime["origin"] + "/api/grant", data=json.dumps({"origin": origin}).encode(),
                           headers={"Authorization": "Bearer " + runtime["admin"], "Content-Type": "application/json"})
         try:
@@ -186,7 +162,7 @@ def dispatch(resolver, message, opener=None):
                 return json.load(response)
         except HTTPError as error:
             if error.code == 403:
-                raise LaunchError("expired_connection", "Helper connection expired; restart or reopen from helper settings") from error
+                raise LaunchError("expired_connection") from error
             raise
     raise ValueError("Unsupported native action")
 

@@ -21,7 +21,7 @@ Use these canonical test vectors during every manual run:
 | Web alias | `web+tcontent:AAAAAAAFaGVsbG8.txt` | Arrives at resolver/extension handler as `t256:AAAAAAAFaGVsbG8.txt`; waits for explicit user action |
 | Invalid alias (negative) | `web+t256:AAAAAAAFaGVsbG8.txt` | Rejected visibly; never fetches content |
 | Noncanonical CID (negative) | `t256:AAAAAAABeB` | Rejected visibly; never launches native host or fetches content |
-| Missing hashed CID | `t256:AAAAABAA00000000000000000000000000000000000000000000000000000000000000000000000000000000000000` | Structured provider diagnostics (`missing_provider` / `not_found`), no raw paths/secrets |
+| Missing hashed CID | `t256:AAAAABAA00000000000000000000000000000000000000000000000000000000000000000000000000000000000000` | Structured provider diagnostics (`provider_unavailable` / `not_found`), no raw paths/secrets |
 
 ## Pre-test build commands
 

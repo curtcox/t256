@@ -41,34 +41,22 @@ const REFUSED = new Set([
   'Site permission was not granted',
 ]);
 // Our own fixed wordings. Any other text may quote what was read or typed, so it is left out.
-const KNOWN = new Set([...REFUSED,
-  'Content does not match its CID', 'Content exceeds CID length', 'Content is shorter than its CID length',
-  'Content exceeds the page size limit', 'Resolver returned a different identifier', 'Invalid resolved URI',
-  't256 retrieval timed out', 't256 resource loading timed out', 'Provider timed out',
-  'No selected provider returned matching content', 'No provider returned matching content. Check availability and CORS.',
-  'A valid content access capability is required', 'Management access required', 'Provider not found',
-  'Provider IDs must be unique', 'Index could not be read', 'Provider operation failed', 'Unknown management operation',
-  'Provider retrieval failed', 'Provider redirected outside its allowed origin or supplied URL credentials',
-  'Provider returned more bytes than the content identifier allows', 'Provider URL is invalid',
-  'File index points outside the selected provider', 'Selected credential environment variable is not set',
-  'Selected GitHub CLI login is unavailable; sign in and retry', 'Authenticated providers require HTTPS',
-  'Git could not read the selected repository or revision', 'Content did not match its identifier',
-  'Content or provider location was not found', 'Provider access was denied', 'Provider retrieval timed out',
-  'Provider network connection failed', 'Provider data or file index is invalid',
-  'Browser launch was blocked or no default browser is available', 'Invalid helper address',
-  'Extension cannot access this page; check site permissions or page restrictions',
+const KNOWN = new Set([...REFUSED, ...Object.values(spec.failures.provider), ...Object.values(spec.failures.client).map(failure => failure.message),
+  'Content does not match its CID', 'Content exceeds CID length', 'Content is shorter than its CID length', 'Content exceeds the page size limit',
+  'Resolver returned a different identifier', 'Invalid resolved URI', 't256 retrieval timed out', 't256 resource loading timed out',
+  'Provider timed out', 'No provider returned matching content. Check availability and CORS.', 'A valid content access capability is required',
+  'Management access required', 'Provider not found', 'Provider IDs must be unique', 'Index could not be read', 'Unknown management operation',
+  'Invalid helper address', 'Extension cannot access this page; check site permissions or page restrictions',
   'Per-site permissions are unavailable in this browser', 'Blocked by page Content Security Policy',
   'Could not reach the local desktop helper; check that it is running, page CSP allows 127.0.0.1, and local-network access is permitted',
-  'Helper could not start; check helper.log in the settings directory', 'Helper did not become ready within thirty seconds',
-  'Another helper startup did not complete within thirty seconds', 'No enabled content providers are configured',
-  'Provider authentication is missing or was rejected', 'Content exceeds the configured size limit',
-  'Specified native messaging host not found.', 'Access to the specified native messaging host is forbidden.',
-  'Native host has exited.', 'Error when communicating with the native messaging host.',
+  'Helper did not become ready within thirty seconds', 'Another helper startup did not complete within thirty seconds',
+  'Content exceeds the configured size limit', 'Specified native messaging host not found.',
+  'Access to the specified native messaging host is forbidden.', 'Native host has exited.', 'Error when communicating with the native messaging host.',
 ]);
 // The same, with a number in them, and the browsers' own wordings, which name code and not data.
 const PATTERNS = [
   /^HTTP [1-5]\d\d$/, /^t256 resolver returned HTTP [1-5]\d\d$/, /^Provider access or retrieval failed \(HTTP [1-5]\d\d\)$/,
-  /^HTTP [1-5]\d\d: (?:Authentication was rejected|Access was denied or rate limited|Content was not found or repository access was not granted|Provider rate limit was reached|Content is unavailable for legal reasons|Provider request failed)$/,
+  new RegExp(`^HTTP [1-5]\\d\\d: (?:${Object.values(spec.failures.http).join('|')})$`),
   /^Skipped \d+ inaccessible or cross-origin frame\(s\)$/,
   /^Cannot (?:read|set) properties of (?:undefined|null)(?: \((?:reading|setting) '[\w$]{1,40}'\))?$/,
   /^[\w$.()]{1,80} is (?:not (?:a function|defined|iterable|a constructor)|undefined|null)$/,
@@ -112,10 +100,7 @@ export function safeError(error) {
   };
 }
 
-const CODES = new Set(['provider_error', 'redirect_refused', 'size_mismatch', 'invalid_provider', 'path_escape', 'auth_missing',
-  'auth_unavailable', 'auth_requires_https', 'repository_unavailable', 'verification_failed', 'not_found', 'access_denied', 'timeout',
-  'network_error', 'invalid_data', 'auth_required', 'missing_provider', 'provider_unavailable', 'invalid_uri', 'expired_connection',
-  'browser_launch_blocked', 'helper_unavailable']);
+const CODES = new Set([...Object.keys(spec.failures.provider), ...Object.keys(spec.failures.client)]);
 /** A code the helper is known to use, or null. */
 export const safeCode = code => (typeof code === 'string' && (CODES.has(code) || /^http_[1-5]\d\d$/.test(code)) ? code : null);
 /** Why each provider failed, in order, without saying which provider it was. */

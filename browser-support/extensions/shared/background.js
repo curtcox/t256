@@ -20,9 +20,8 @@ async function openNative(message) {
   if (result.destination !== 'browser') {
     try { await api.tabs.create({ url: result.url }); }
     catch {
-      const error = new Error('Browser launch was blocked or no default browser is available');
-      error.code = 'browser_launch_blocked';
-      throw error;
+      const code = 'browser_launch_blocked';
+      throw Object.assign(new Error(globalThis.t256URI.spec.failures.client[code].message), { code });
     }
   }
 }

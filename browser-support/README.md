@@ -715,6 +715,9 @@ and whether files can be indexed or an index imported). To add one, declare it a
 functions in `IMPLEMENTATIONS` in [t256_helper/providers.py](t256_helper/providers.py);
 validation, the `add` command and the settings page read the declaration.
 
+Failure codes are declared there as well (`failures`): each provider code with its reason, the
+reasons for HTTP statuses, which of them mean missing authentication, and the codes clients see.
+
 A few copies cannot read the file: `implementations/ecmascript/uri.mjs`, which stays
 byte for byte the same as in curtcox/256t.org, and static HTML and manifests.
 `tests/test_spec.py` compares those with the spec, and `tests/parity.test.mjs` sends
