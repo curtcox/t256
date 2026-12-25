@@ -143,7 +143,7 @@ From the 2026-12-20 architecture review: shared constants and rules are restated
 - [x] Add cross-language parity tests for URI grammar, MIME table, language negotiation and defaults ^sst-parity-tests who:claude needs:python,js,tests #architecture done:2026-12-24
   uri.py vs uri.mjs regex and MIME tables, i18n.py vs i18n.mjs negotiate(), and 64 MiB/20 s/port 25600/https://256t.us defaults are restated with no check that they agree; only loader.js drift is checked in CI.
   tests/parity.test.mjs sends the same URIs, language preferences and defaults through both implementations (tests/parity_probe.py): grammar, media types, negotiation, size limit, timeouts, default provider and port. 36 Node and 62 Python tests pass.
-- [ ] Move protocol constants and defaults into one declarative spec file read by Python and inlined by the JS build ^sst-spec-file after:sst-parity-tests who:claude needs:python,js,tests #architecture
+- [/] Move protocol constants and defaults into one declarative spec file read by Python and inlined by the JS build ^sst-spec-file after:sst-parity-tests who:claude needs:python,js,tests #architecture
   Covers URI grammar, MIME table, languages and aliases, size/time limits, port, default provider and web+tcontent alias (also repeated in build_extensions.py and pwa.mjs). Parity tests then compare against the spec.
 - [ ] Replace hand-written t256: regexes in extension scripts with the shared parser ^sst-extension-parser who:claude needs:js,tests #architecture #extension
   Looser copies in extensions/shared/background.js:35 and content.js:81-82; uri.js (t256URI) is already bundled into every extension.
