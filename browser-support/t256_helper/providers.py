@@ -197,7 +197,7 @@ IMPLEMENTATIONS = {
     "github": {"retrieve": retrieve_github},
     "git": {"retrieve": retrieve_git, "build_index": index_git},
 }
-PROVIDER_TYPES = {name: ProviderType(**entry, **IMPLEMENTATIONS[name]) for name, entry in SPEC["provider_types"].items()}
+PROVIDER_TYPES = {name: ProviderType(**{**entry, "options": tuple(entry["options"])}, **IMPLEMENTATIONS[name]) for name, entry in SPEC["provider_types"].items()}
 
 
 def retrieve(provider, uri, index):

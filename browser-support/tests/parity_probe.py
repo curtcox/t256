@@ -8,7 +8,7 @@ import sys
 
 from t256_helper import i18n
 from t256_helper.__main__ import parser
-from t256_helper.resolver import DEFAULT_CONFIG
+from t256_helper.config import DEFAULT_CONFIG
 from t256_helper.spec import SPEC
 from t256_helper.uri import media_type, parse_uri
 

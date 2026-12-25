@@ -1,4 +1,3 @@
-import base64
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -12,7 +11,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from t256_helper.providers import get_url, github_headers, SameOriginRedirects
-from t256_helper.resolver import Resolver, ResolutionError
+from t256_helper.resolver import Resolver
 from t256_helper.server import Gateway
 from t256_helper.transform import css_urls, srcset_urls, transform_page
 from t256_helper.uri import compute_cid, parse_uri

@@ -1,7 +1,6 @@
 """Per-user OS registration. No administrator permissions or browser settings edits."""
 
 import json
-import os
 from pathlib import Path
 import plistlib
 import re

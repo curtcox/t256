@@ -14,9 +14,8 @@ import re
 import secrets
 import signal
 import sys
-import threading
 import time
-from urllib.parse import parse_qs, quote, urlsplit
+from urllib.parse import parse_qs, urlsplit
 import webbrowser
 
 from . import __version__

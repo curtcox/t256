@@ -2,31 +2,19 @@
 
 import json
 import os
-from pathlib import Path
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 import tempfile
 import threading
 import subprocess
-import re
 import secrets
 from concurrent.futures import Future
 from copy import deepcopy
 from http.client import HTTPException
-from urllib.parse import urlsplit
 from urllib.error import HTTPError, URLError
 
-from .providers import PROVIDER_TYPES, ProviderError, build_index, retrieve, setting
-from .spec import SPEC
+from .config import DEFAULT_CONFIG, validate_config
+from .providers import ProviderError, build_index, retrieve, setting
 from .uri import cid_uri, VerificationError, parse_uri
-
-
-DEFAULT_CONFIG = {
-    "version": 1,
-    "max_bytes": SPEC["limits"]["content_bytes"],
-    "cache_bytes": SPEC["limits"]["cache_bytes"],
-    "allowed_origins": [],
-    "providers": [{**SPEC["default_provider"], "enabled": True}],
-}
 
 
 def save_json(path, value):
@@ -41,67 +29,6 @@ def save_json(path, value):
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
-
-
-def validate_config(config):
-    if not isinstance(config, dict) or not isinstance(config.get("providers"), list):
-        raise ValueError("Configuration must contain a providers array")
-    if type(config.get("version")) is not int or config["version"] != 1:
-        raise ValueError("Unsupported configuration version")
-    for key in ("max_bytes", "cache_bytes"):
-        if type(config.get(key)) is not int or config[key] <= 0:
-            raise ValueError(key + " must be a positive byte count")
-    ids = set()
-    for provider in config.get("providers", []):
-        if not isinstance(provider, dict):
-            raise ValueError("Each provider must be an object")
-        identifier = provider.get("id", "")
-        if not isinstance(identifier, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", identifier) or identifier in ids:
-            raise ValueError("Provider IDs must be unique letters, digits, hyphens, or underscores")
-        ids.add(identifier)
-        kind = provider.get("type")
-        if not isinstance(kind, str) or kind not in PROVIDER_TYPES:
-            raise ValueError("Unknown provider type")
-        required = PROVIDER_TYPES[kind].location
-        if not isinstance(provider.get(required), str) or not provider[required] or "\0" in provider[required]:
-            raise ValueError("Provider requires " + required)
-        if kind == "github" and (len(provider["repo"].split("/")) != 2 or not all(provider["repo"].split("/"))):
-            raise ValueError("GitHub repository must be owner/repo")
-        for flag in ("enabled", "use_gh"):
-            if flag in provider and type(provider[flag]) is not bool:
-                raise ValueError(flag + " must be true or false")
-        if "token_env" in provider and (not isinstance(provider["token_env"], str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", provider["token_env"])):
-            raise ValueError("Credential environment variable must be a portable variable name")
-        if kind in ("http", "github"):
-            raw_url = provider["url"] if kind == "http" else setting(provider, "api_url")
-            if not isinstance(raw_url, str):
-                raise ValueError("Provider URLs must be strings")
-            url = urlsplit(raw_url)
-            if url.scheme not in ("http", "https") or not url.hostname or url.username is not None or url.password is not None or url.query or url.fragment or "\0" in raw_url or any(char.isspace() for char in raw_url):
-                raise ValueError("Provider URL must be an HTTP(S) base without credentials, query, or fragment")
-            url.port  # Validate malformed and out-of-range ports before saving.
-            if (provider.get("token_env") or kind == "github" and provider.get("use_gh")) and url.scheme != "https":
-                raise ValueError("Authenticated providers require HTTPS")
-        timeout = setting(provider, "timeout")
-        if type(timeout) not in (float, int) or not 0 < timeout <= SPEC["limits"]["provider_timeout_seconds"]:
-            raise ValueError("Provider timeout must be between 0 and 3600 seconds")
-        if kind in ("git", "github"):
-            ref = setting(provider, "ref")
-            if not isinstance(ref, str) or not ref or ref.startswith("-") or "\0" in ref:
-                raise ValueError("Repository revision must be a nonempty string without a leading hyphen")
-            directory = setting(provider, "directory")
-            if not isinstance(directory, str) or PurePosixPath(directory).is_absolute() or ".." in PurePosixPath(directory).parts or any(char in directory for char in ("\\", ":", "\0")):
-                raise ValueError("Repository directory must be a relative path")
-    if not isinstance(config.get("allowed_origins", []), list):
-        raise ValueError("allowed_origins must be an array")
-    for origin in config.get("allowed_origins", []):
-        if not isinstance(origin, str):
-            raise ValueError("Origins must be strings")
-        url = urlsplit(origin)
-        if url.scheme not in ("http", "https") or not url.hostname or origin != url.scheme + "://" + url.netloc or url.username is not None or url.password is not None or "*" in origin or "\0" in origin or any(char.isspace() for char in origin):
-            raise ValueError("Grant a specific HTTP(S) origin without a path or wildcard")
-        url.port
-    return config
 
 
 class ResolutionError(RuntimeError):
