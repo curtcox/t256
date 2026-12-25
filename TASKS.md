@@ -154,7 +154,7 @@ From the 2026-12-20 architecture review: shared constants and rules are restated
 - [x] Replace validate_config's conditional chain with a declarative configuration schema ^sst-config-schema after:sst-provider-registry who:claude needs:python,tests #architecture done:2026-12-24
   Keep the standard library only (no third-party runtime dependencies); error messages and the translated catalog keys must stay stable.
   t256_helper/config.py lists (test, message) rules per field; provider fields come from the provider's declared type. Compared with the previous validator on 34,265 generated configurations: none accepted by only one of them, and messages differ only in which of two problems is named first. tests/test_config.py also checks that every message is in the web catalogs. 75 Python tests pass.
-- [ ] Make the helper's HTTP routes and served assets table-driven ^sst-server-routes who:claude needs:python,tests #architecture
+- [/] Make the helper's HTTP routes and served assets table-driven ^sst-server-routes who:claude needs:python,tests #architecture
   server.py do_GET has four overlapping asset sets with separate MIME/CSP logic and an if-chain repeating admin checks. One table: path, access (public/admin/capability), handler, MIME, CSP; stop reaching into the repository with ASSETS.parents[1].
 - [ ] Declare provider failure codes, HTTP statuses and their mapping to client error codes in one table ^sst-failure-codes who:claude needs:python,js,tests #architecture
   failure_details in resolver.py and the auth_required/missing_provider classification in server.py duplicate code lists; clients and locales should consume the same table.
