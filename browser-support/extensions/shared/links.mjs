@@ -1,6 +1,6 @@
 // Point t256 links at the chosen viewer. Nothing is fetched or persisted.
 import { hasScheme } from '../../web/protocol-handler.mjs';
-import { collectRoots, frameDocument, isFrame, skippedFrames, startWatch, stopWatch, watchChanges } from './changes.mjs';
+import { collectRoots, frameDocument, isFrame, pageResult, skippedFrames, startWatch, stopWatch, watchChanges } from './changes.mjs';
 import { checkViewer, viewerUrl } from './viewer.mjs';
 
 const isIdentifier = element => hasScheme(element.getAttribute('href')?.trim() ?? '');
@@ -22,8 +22,7 @@ export function adaptLinks(destination) {
       catch (error) { failures.add(error.message); }
     }
   }
-  if (inaccessibleFrames) failures.add(skippedFrames(inaccessibleFrames));
-  return { adapted, ...(inaccessibleFrames && { inaccessibleFrames }), ...(failures.size && { error: [...failures].join('\n') }) };
+  return pageResult(adapted, failures, inaccessibleFrames);
 }
 
 export const stopLinks = () => stopWatch('links');

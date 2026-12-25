@@ -3,6 +3,12 @@
 /** Reported when a page holds frames that cannot be read. */
 export const skippedFrames = count => `Skipped ${count} inaccessible or cross-origin frame(s)`;
 
+/** What adapting a page once did: a count, and each distinct problem. */
+export function pageResult(adapted, failures, inaccessibleFrames) {
+  const problems = [...new Set([...failures, ...(inaccessibleFrames ? [skippedFrames(inaccessibleFrames)] : [])])];
+  return { adapted, ...(inaccessibleFrames && { inaccessibleFrames }), ...(problems.length && { error: problems.join('\n') }) };
+}
+
 /** The document inside a frame element, or null when the browser does not allow reading it. */
 export function frameDocument(element) {
   try { return element.contentDocument?.documentElement ? element.contentDocument : null; }

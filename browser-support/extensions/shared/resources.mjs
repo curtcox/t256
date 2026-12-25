@@ -2,7 +2,7 @@
 import { hasScheme } from '../../web/protocol-handler.mjs';
 import { T256Client } from '../../web/loader.mjs';
 import { parseUri } from '../../../implementations/ecmascript/uri.mjs';
-import { collectRoots, skippedFrames, startWatch, stopWatch, watchChanges } from './changes.mjs';
+import { collectRoots, pageResult, skippedFrames, startWatch, stopWatch, watchChanges } from './changes.mjs';
 
 // Which attributes of which elements hold references.
 const REFERENCES = {
@@ -131,8 +131,7 @@ export async function adaptPage(base) {
     document.removeEventListener?.('securitypolicyviolation', onCsp);
     adapter.dispose();
   }
-  if (inaccessibleFrames) failures.add(skippedFrames(inaccessibleFrames));
-  return { adapted, ...(inaccessibleFrames && { inaccessibleFrames }), ...(failures.size && { error: [...failures].join('\n') }) };
+  return pageResult(adapted, failures, inaccessibleFrames);
 }
 
 export const stopResources = () => stopWatch('resources');

@@ -743,12 +743,18 @@ that work (`58db528`) and after it, on 2026-12-24, leaving out tests, vendored a
 | JavaScript module boundaries | dependency-cruiser | 3 s | not measured | no violations |
 | Spec constants written elsewhere | our own check, which reads the spec | under 1 s | 72 matches in semgrep | 13, mostly registrations |
 
+The clone counts are at 30 tokens. The check uses 40, because at 30 jscpd also reports lists of imports.
+
 Not chosen:
 
 - **semgrep** took 43 s, installs hundreds of megabytes, and its rules would repeat the very
   constants they forbid. Python's `ast` module and an ESLint rule can read them from `spec.json`.
 - **PMD CPD** needs a Java runtime for what jscpd already does. It was not run.
 - **ruff `PLR0912`, `PLR0911` and `PLR0915`** named only functions that `C901` names too.
+
+`check_structure.py` runs them (after `npm --prefix browser-support ci`) and CI requires it. What it
+still allows is in [structure-baseline.json](structure-baseline.json), which may only shrink: an
+improvement fails too, until `check_structure.py --update` lowers the baseline to match.
 
 Import checks see only imports: they would not have found the old extension scripts' shared globals.
 
