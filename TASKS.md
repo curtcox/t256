@@ -162,7 +162,7 @@ From the 2026-12-20 architecture review: shared constants and rules are restated
   spec.json declares provider codes and reasons, HTTP reasons, authentication codes and client codes; failures.py applies them for the server and native host, and problem reports and the extension read the same table. The native host now says provider_unavailable, as the server did, when enabled providers lack the content; it said missing_provider. Problem reports also keep the fixed codes origin_not_granted and helper_error. tests/test_failures.py checks every code used in Python, JavaScript and Swift, and that each reason is translated. 84 Python and 36 Node tests pass.
 - [ ] Check or generate extension _locales against the web message catalogs ^sst-extension-locales who:claude needs:python,js,tests #architecture #i18n
   extensions/shared/_locales/*/messages.json is a third catalog format; assert every language in the web catalogs has an extension locale and shared strings agree.
-- [ ] Replace globalThis.t256* coupling between extension scripts with an explicit, tested interface ^sst-extension-interfaces who:claude needs:js,tests #architecture #extension
+- [/] Replace globalThis.t256* coupling between extension scripts with an explicit, tested interface ^sst-extension-interfaces who:claude needs:js,tests #architecture #extension
 - [ ] Approve an AGENTS.md rule that constants and dispatch rules live only in the spec and registries ^sst-agents-rule after:sst-spec-file,sst-provider-registry who:curt needs:decide #architecture
   Claude can draft the wording; adding a literal or branch outside the spec/registry would then be a review failure.
 
