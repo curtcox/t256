@@ -173,7 +173,7 @@ From the 2026-12-20 architecture review: shared constants and rules are restated
 
 Tools in CI and release that would have flagged the section 6 issues, so new duplication, literals and bypassed module boundaries fail the build instead of accumulating.
 
-- [ ] Evaluate tools that detect duplication, banned literals, complexity and module-boundary violations ^tools-survey who:claude needs:python,js,docs #tooling
+- [/] Evaluate tools that detect duplication, banned literals, complexity and module-boundary violations ^tools-survey who:claude needs:python,js,docs #tooling
   Candidates: jscpd or PMD CPD (clones across Python and JS), semgrep custom rules (literals outside the spec), ruff C901/PLR0912 and eslint complexity (long conditional chains), import-linter and dependency-cruiser (module contracts). Record choice, cost and baseline counts in browser-support/README.md.
 - [ ] Add clone detection to CI with a ratcheting baseline ^tools-duplication after:tools-survey who:claude needs:python,js,tests #tooling
 - [ ] Add CI rules forbidding spec constants and provider-type literals outside the spec file and registries ^tools-literal-rules after:tools-survey,sst-spec-file,sst-provider-registry who:claude needs:python,js,tests #tooling
