@@ -41,5 +41,21 @@ class RatchetTests(unittest.TestCase):
         self.assertEqual(set(json.loads(check_structure.BASELINE.read_text(encoding="utf-8"))), set(check_structure.CHECKS))
 
 
+class LiteralTests(unittest.TestCase):
+    def found(self, source):
+        return list(check_structure.python_literals(source))
+
+    def test_values_of_the_spec_are_found_however_they_are_written(self):
+        for source, value in (('kind == "folder"', "folder"), ('if kind in ("http", "github"): pass', "http"), ("port = 25600", "25600"),
+                              ("limit = 64 * 1024 * 1024", "67108864"), ("re.compile('^t256:(.*)')", "t256:"), ('f"t256:{cid}"', "t256:"),
+                              ('scheme = "web+tcontent"', "web+tcontent"), ('language == "pt-BR"', "pt-BR")):
+            self.assertIn(value, self.found(source), source)
+
+    def test_other_uses_of_the_same_words_are_not(self):
+        for source in ('url.scheme in ("http", "https")', 'reasons["http"]', '"""t256:CID"""', 'error("Expected t256:<CID>[.suffix]")',
+                       'print("t256: " + text)', 'language == "en"', "size = 1024 * 1024"):
+            self.assertEqual(self.found(source), [], source)
+
+
 if __name__ == "__main__":
     unittest.main()

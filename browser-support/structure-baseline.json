@@ -1,3 +1,6 @@
 {
-  "clones": {}
+  "clones": {},
+  "literals": {
+    "browser-support/web/demo.js: t256:": 1
+  }
 }

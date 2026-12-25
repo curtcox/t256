@@ -8,6 +8,7 @@
     "build:extensions": "python3 build_extensions.py"
   },
   "devDependencies": {
+    "eslint": "10.17.0",
     "jscpd": "5.4.4",
     "playwright": "1.64.0"
   }

@@ -713,7 +713,7 @@ The URI grammar, media types, languages, limits, port, default provider and
 [t256_helper/spec.json](t256_helper/spec.json). The helper reads that file.
 `python3 browser-support/build_loader.py` writes the same values to `web/spec.mjs`
 for the pages and regenerates `web/loader.js`; run it after a change and commit the result.
-Extension builds bundle the same modules.
+Extension builds bundle the same modules. `check_structure.py literals` refuses these values elsewhere.
 
 Provider types are declared there too (`provider_types`: label, location field, options,
 and whether files can be indexed or an index imported). To add one, declare it and name its
@@ -741,7 +741,7 @@ that work (`58db528`) and after it, on 2026-12-24, leaving out tests, vendored a
 | JavaScript complexity above 10 | ESLint `complexity` | 1 to 6 s | 18 functions, the worst 35 | 12 functions, the worst 24 |
 | Python module boundaries | import-linter layers | 2 s | not measured | one-way, no cycles |
 | JavaScript module boundaries | dependency-cruiser | 3 s | not measured | no violations |
-| Spec constants written elsewhere | our own check, which reads the spec | under 1 s | 72 matches in semgrep | 13, mostly registrations |
+| Spec constants written elsewhere | our own check, which reads the spec | 1 to 4 s | 87 | 1, the demo page's own link |
 
 The clone counts are at 30 tokens. The check uses 40, because at 30 jscpd also reports lists of imports.
 
