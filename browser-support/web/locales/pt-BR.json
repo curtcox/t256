@@ -183,8 +183,6 @@
   "Content does not match its CID": "O conteúdo não corresponde ao seu CID",
   "Content exceeds CID length": "O conteúdo excede o tamanho indicado no CID",
   "Content is shorter than its CID length": "O conteúdo é menor que o tamanho indicado no CID",
-  "Invalid helper connection URL": "URL de conexão do auxiliar inválida",
-  "Invalid resolved URI": "URI resolvida inválida",
   "Invalid helper address": "Endereço do auxiliar inválido",
   "Use this on an HTTP(S) page": "Use isto em uma página HTTP(S)",
   "Use an HTTPS viewer URL or a local resolver page, without credentials, query or fragment": "Use uma URL de visualizador HTTPS ou uma página local do resolvedor, sem credenciais, consulta ou fragmento",

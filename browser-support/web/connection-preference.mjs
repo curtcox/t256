@@ -1,17 +1,12 @@
-import { T256Client } from './loader.mjs';
+import { connectionBase } from './addresses.mjs';
 
 const key = 't256.resolver.connection.v1';
-function checked(value) {
-  const client = new T256Client(value);
-  const base = client.base; client.dispose();
-  return base;
-}
 export function loadConnection(storage) {
   const value = storage.getItem(key);
-  return value === null ? null : checked(value);
+  return value === null ? null : connectionBase(value);
 }
 export function saveConnection(storage, value) {
-  const base = checked(value);
+  const base = connectionBase(value);
   storage.setItem(key, base);
   return base;
 }

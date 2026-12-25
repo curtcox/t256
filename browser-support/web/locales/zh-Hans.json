@@ -183,8 +183,6 @@
   "Content does not match its CID": "内容与其 CID 不匹配",
   "Content exceeds CID length": "内容超出了 CID 指定的长度",
   "Content is shorter than its CID length": "内容短于其 CID 指定的长度",
-  "Invalid helper connection URL": "助手连接 URL 无效",
-  "Invalid resolved URI": "解析得到的 URI 无效",
   "Invalid helper address": "助手地址无效",
   "Use this on an HTTP(S) page": "请在 HTTP(S) 页面上使用此功能",
   "Use an HTTPS viewer URL or a local resolver page, without credentials, query or fragment": "请使用 HTTPS 查看器 URL 或本地解析器页面，不能带凭据、查询参数或片段",

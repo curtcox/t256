@@ -23,7 +23,7 @@ class FailureTests(unittest.TestCase):
         self.assertLessEqual(raised | {code for _, code in CODES}, set(PROVIDER))
         for path, pattern in (
                 ("t256_helper/server.py", r'refuse\("(\w+)"'), ("t256_helper/desktop.py", r'LaunchError\("(\w+)"'),
-                ("t256_helper/desktop.py", r'"code": "(\w+)"'), ("extensions/shared/background.js", r"code = '(\w+)'"),
+                ("t256_helper/desktop.py", r'"code": "(\w+)"'), ("extensions/shared/background.mjs", r"code = '(\w+)'"),
                 ("extensions/safari/SafariWebExtensionHandler.swift", r'"code": "(\w+)"')):
             with self.subTest(path=path, pattern=pattern):
                 used = codes(path, pattern)

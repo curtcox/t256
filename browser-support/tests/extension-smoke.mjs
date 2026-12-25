@@ -36,8 +36,8 @@ export async function extensionSmoke(chromium, root, state, runtime, fixture) {
     const result = await worker.evaluate(async ({ origin, base }) => {
       const tabs = await chrome.tabs.query({});
       const tab = tabs.find(item => item.url === origin + '/resolve.html');
-      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
-      const results = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256AdaptPage(value), args: [base] });
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['page.js'] });
+      const results = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256Page.adaptPage(value), args: [base] });
       return results[0].result;
     }, { origin, base: grant.base });
     assert.equal(result.error, undefined);
@@ -56,7 +56,7 @@ export async function extensionSmoke(chromium, root, state, runtime, fixture) {
     }, fixture);
     const untouched = await worker.evaluate(async ({ origin, base }) => {
       const tab = (await chrome.tabs.query({})).find(item => item.url === origin + '/resolve.html');
-      return (await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256AdaptPage(value), args: [base] }))[0].result;
+      return (await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256Page.adaptPage(value), args: [base] }))[0].result;
     }, { origin, base: grant.base });
     assert.equal(untouched.adapted, 0);
     assert.equal(await page.locator('#literal').getAttribute('srcset'), `data:image/svg+xml,${fixture.image} 1x`);
@@ -68,7 +68,7 @@ export async function extensionSmoke(chromium, root, state, runtime, fixture) {
     }, fixture);
     const failed = await worker.evaluate(async ({ origin, base }) => {
       const tab = (await chrome.tabs.query({})).find(item => item.url === origin + '/resolve.html');
-      return (await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256AdaptPage(value), args: [base] }))[0].result;
+      return (await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256Page.adaptPage(value), args: [base] }))[0].result;
     }, { origin, base: grant.base });
     assert.match(failed.error, /fixtures: Content or provider location was not found/);
     assert.equal(failed.adapted, 0);
@@ -83,7 +83,7 @@ export async function extensionSmoke(chromium, root, state, runtime, fixture) {
     });
     const changed = await worker.evaluate(async ({ origin, base }) => {
       const tab = (await chrome.tabs.query({})).find(item => item.url === origin + '/resolve.html');
-      return (await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256AdaptPage(value), args: [base] }))[0].result;
+      return (await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256Page.adaptPage(value), args: [base] }))[0].result;
     }, { origin, base: grant.base });
     await page.unroute('**/resolve?*');
     assert.equal(changed.adapted, 0);
@@ -99,8 +99,8 @@ export async function extensionSmoke(chromium, root, state, runtime, fixture) {
     page.on('request', requests);
     const links = await worker.evaluate(async ({ origin, viewer }) => {
       const tab = (await chrome.tabs.query({})).find(item => item.url === origin + '/links');
-      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['uri.js', 'navigation.js', 'content.js'] });
-      return (await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256AdaptLinks(value), args: [viewer] }))[0].result;
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['page.js'] });
+      return (await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256Page.adaptLinks(value), args: [viewer] }))[0].result;
     }, { origin, viewer: runtime.origin + '/resolve.html' });
     assert.equal(links.adapted, 1);
     assert.match(links.error, /Noncanonical/);
@@ -110,11 +110,11 @@ export async function extensionSmoke(chromium, root, state, runtime, fixture) {
     assert.equal(await page.locator('#standalone').getAttribute('rel'), 'external noopener noreferrer');
     const watch = async mode => worker.evaluate(async ({ origin, viewer, mode }) => {
       const tab = (await chrome.tabs.query({})).find(item => item.url === origin + '/links');
-      if (mode === 'start') await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['uri.js', 'navigation.js', 'content.js', 'watch-links.js'] });
+      if (mode === 'start') await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['page.js'] });
       return (await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: ({ mode, viewer }) => {
-        if (mode === 'start') return globalThis.t256WatchLinks(viewer);
-        if (mode === 'stop') return globalThis.t256StopLinks();
-        return globalThis.t256LinkWatch?.summary() ?? { watching: false };
+        if (mode === 'start') return globalThis.t256Page.watchLinks(viewer);
+        if (mode === 'stop') return globalThis.t256Page.stopLinks();
+        return globalThis.t256Page.watching().links;
       }, args: [{ mode, viewer }] }))[0].result;
     }, { origin, viewer: runtime.origin + '/resolve.html', mode });
     assert.equal((await watch('start')).watching, true);
@@ -185,13 +185,13 @@ export async function extensionSmoke(chromium, root, state, runtime, fixture) {
     await reporting.locator('#base').fill('http://127.0.0.1:1/s/private-capability?x');
     await reporting.locator('#uri').fill('t256:AAAAAAAFaGVsbG8.txt');
     await reporting.locator('#open').click();
-    await reporting.locator('#status').filter({ hasText: 'Invalid helper connection URL' }).waitFor();
+    await reporting.locator('#status').filter({ hasText: 'Use the loopback connection URL supplied by the desktop helper' }).waitFor();
     await reporting.locator('#report-problem').click();
     const report = await readAndSend(reporting, relay, 'Opening t256:AAAAAAAFaGVsbG8.txt with http://127.0.0.1:1/s/private-capability?x failed');
     for (const secret of ['AAAAAAAF', 'aGVsbG8', 'private', '127.0.0.1', origin, 'chrome-extension']) assert.ok(!report.includes(secret), `The report holds ${secret}`);
     assert.equal(JSON.parse(report).page, '/extension');
     assert.match(report, /"button": "open"/);
-    assert.match(report, /Invalid helper connection URL/);
+    assert.match(report, /Use the loopback connection URL supplied by the desktop helper/);
     await reporting.close();
     // An extension page used as a popup is itself the active tab in automation.
     // Route the active-tab query to the website, as a real toolbar popup would.
@@ -214,11 +214,11 @@ export async function extensionSmoke(chromium, root, state, runtime, fixture) {
     await page.goto(origin + '/resources');
     const watchResources = async mode => worker.evaluate(async ({ origin, base, mode }) => {
       const tab = (await chrome.tabs.query({})).find(item => item.url === origin + '/resources');
-      if (mode === 'start') await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js', 'watch-resources.js'] });
+      if (mode === 'start') await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['page.js'] });
       return (await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: ({ mode, base }) => {
-        if (mode === 'start') return globalThis.t256WatchResources(base);
-        if (mode === 'stop') return globalThis.t256StopResources();
-        return globalThis.t256ResourceWatch?.summary() ?? { watching: false };
+        if (mode === 'start') return globalThis.t256Page.watchResources(base);
+        if (mode === 'stop') return globalThis.t256Page.stopResources();
+        return globalThis.t256Page.watching().resources;
       }, args: [{ mode, base }] }))[0].result;
     }, { origin, base: grant.base, mode });
     const startedRes = await watchResources('start');
@@ -290,8 +290,8 @@ export async function extensionSmoke(chromium, root, state, runtime, fixture) {
     await page.waitForFunction(() => document.querySelector('#same-frame')?.contentDocument?.querySelector('#frame-link'));
     const deepLinks = await worker.evaluate(async ({ origin, viewer }) => {
       const tab = (await chrome.tabs.query({})).find(item => item.url === origin + '/shadow-and-frames');
-      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['uri.js', 'navigation.js', 'content.js'] });
-      return (await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256AdaptLinks(value), args: [viewer] }))[0].result;
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['page.js'] });
+      return (await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: value => globalThis.t256Page.adaptLinks(value), args: [viewer] }))[0].result;
     }, { origin, viewer: runtime.origin + '/resolve.html' });
     assert.equal(deepLinks.adapted, 2);
     assert.equal(deepLinks.inaccessibleFrames, 1);

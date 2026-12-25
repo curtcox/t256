@@ -484,6 +484,11 @@ Packages are created under `browser-support/dist/extensions`:
   connection URL option always remains available. The page loader/gateway also
   work without a Safari extension.
 
+The sources in `extensions/shared` are ES modules that import the shared URI parser, address
+checks and loader from `web/`. The build bundles them into three classic scripts: `background.js`,
+`popup.js`, and `page.js`, the only one put into a website. Its functions are the `page` object in
+[page.mjs](extensions/shared/page.mjs), and `tabs.mjs` calls them by name.
+
 The extension uses `activeTab`; it does not automatically read every website.
 **Open in browser viewer** sends a validated URI to the selected viewer (the
 public HTTPS resolver by default) without invoking a native host.
@@ -707,8 +712,8 @@ The URI grammar, media types, languages, limits, port, default provider and
 `web+tcontent` alias are declared once, in
 [t256_helper/spec.json](t256_helper/spec.json). The helper reads that file.
 `python3 browser-support/build_loader.py` writes the same values to `web/spec.mjs`
-for the pages and into the bundles used by classic scripts and extensions; run it
-after a change and commit the result.
+for the pages and regenerates `web/loader.js`; run it after a change and commit the result.
+Extension builds bundle the same modules.
 
 Provider types are declared there too (`provider_types`: label, location field, options,
 and whether files can be indexed or an index imported). To add one, declare it and name its

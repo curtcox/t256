@@ -35,7 +35,6 @@ const REFUSED = new Set([
   'Use the loopback connection URL supplied by the desktop helper',
   'Use HTTP(S) base URLs without credentials, queries, or fragments',
   'Use an HTTPS viewer URL or a local resolver page, without credentials, query or fragment',
-  'Invalid helper connection URL',
   'Protected browser page cannot be modified by extensions',
   'Use this on an HTTP(S) page',
   'Site permission was not granted',
@@ -43,7 +42,7 @@ const REFUSED = new Set([
 // Our own fixed wordings. Any other text may quote what was read or typed, so it is left out.
 const KNOWN = new Set([...REFUSED, ...Object.values(spec.failures.provider), ...Object.values(spec.failures.client).map(failure => failure.message),
   'Content does not match its CID', 'Content exceeds CID length', 'Content is shorter than its CID length', 'Content exceeds the page size limit',
-  'Resolver returned a different identifier', 'Invalid resolved URI', 't256 retrieval timed out', 't256 resource loading timed out',
+  'Resolver returned a different identifier', 't256 retrieval timed out', 't256 resource loading timed out',
   'Provider timed out', 'No provider returned matching content. Check availability and CORS.', 'A valid content access capability is required',
   'Management access required', 'Provider not found', 'Provider IDs must be unique', 'Index could not be read', 'Unknown management operation',
   'Invalid helper address', 'Extension cannot access this page; check site permissions or page restrictions',
@@ -81,8 +80,8 @@ export function safeMessage(message) {
 }
 
 const FRAME = /^\s*(?:at (?:(?:async |new )*([\w$.<>]+)(?: \[as [\w$]+\])? \()?|([\w$.<>/]*)@)\S*?\/([\w.-]+\.m?js)(?:\?[^\s:)]*)?:(\d+):(\d+)\)?$/;
-const FILES = new Set(['resolver.mjs', 'settings.mjs', 'loader.mjs', 'web-client.mjs', 'uri.mjs', 'uri.js', 'cid.js', 'protocol-handler.mjs',
-  'connection-preference.mjs', 'pwa.mjs', 'i18n.mjs', 'popup.js', 'navigation.js', 'problem-reports.mjs', 'reports.js']);
+const FILES = new Set(['resolver.mjs', 'settings.mjs', 'loader.mjs', 'web-client.mjs', 'uri.mjs', 'cid.js', 'addresses.mjs', 'protocol-handler.mjs',
+  'connection-preference.mjs', 'pwa.mjs', 'i18n.mjs', 'popup.js', 'problem-reports.mjs', 'reports.js']);
 
 /** What may be kept of an error: its kind, known wordings, and where in our code it was. */
 export function safeError(error) {

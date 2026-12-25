@@ -6,38 +6,55 @@ import json
 from pathlib import Path
 import shutil
 import zipfile
-from build_loader import uri_bundle
+from build_loader import bundle
 import problem_reports
 from t256_helper.spec import SPEC
+
+EXTENSIONS = Path(__file__).resolve().parent / "extensions"
+WEB = EXTENSIONS.parent / "web"
+# Modules the popup imports while running, and what those import. The rest is bundled.
+WEB_MODULES = ("i18n.mjs", "spec.mjs", "problem-reports.mjs", "problem-reports-config.mjs")
+
+
+def scripts():
+    """The classic scripts of every extension. page.js is the only one put into websites."""
+    shared = EXTENSIONS / "shared"
+    return {
+        "background.js": bundle(shared / "background.mjs"),
+        "popup.js": bundle(shared / "popup.mjs"),
+        "page.js": bundle(shared / "page.mjs", "globalThis.t256Page = page_mjs.page;"),
+    }
 
 
 def build(destination, firefox_protocol_handler=False, safari_native_app=False):
     problem_reports.apply()
-    source = Path(__file__).parent / "extensions/shared"
-    firefox_extras = Path(__file__).parent / "extensions/firefox"
+    source = EXTENSIONS / "shared"
+    compiled = scripts()
     for browser in ("chromium", "firefox", "safari"):
         target = Path(destination) / browser
         if target.exists():
             shutil.rmtree(target)
-        shutil.copytree(source, target, dirs_exist_ok=True)
-        (target / "uri.js").write_text(uri_bundle(), encoding="utf-8")
+        shutil.copytree(source, target, ignore=shutil.ignore_patterns("*.mjs"))
+        for name, script in compiled.items():
+            (target / name).write_text(script, encoding="utf-8")
         # The popup translates helper messages with the helper pages' catalogs.
-        shutil.copy2(source.parents[1] / "web/i18n.mjs", target / "i18n.mjs")
-        shutil.copytree(source.parents[1] / "web/locales", target / "locales", dirs_exist_ok=True)
-        for name in ("spec.mjs", "problem-reports.mjs", "problem-reports-config.mjs"):
-            shutil.copy2(source.parents[1] / "web" / name, target / name)
-        shutil.copytree(source.parents[1] / "web/vendor", target / "vendor", dirs_exist_ok=True)
+        for name in WEB_MODULES:
+            shutil.copy2(WEB / name, target / name)
+        for name in ("locales", "vendor"):
+            shutil.copytree(WEB / name, target / name)
         if browser == "firefox":
             # The manifest below tells Firefox that this extension sends no data. Reports
             # stay off there until its owner decides to declare technicalAndInteraction.
             (target / "problem-reports-config.mjs").write_text(problem_reports.OFF, encoding="utf-8")
         manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
         if browser == "firefox":
-            manifest["background"] = {"scripts": ["uri.js", "background.js"]}
+            manifest["background"] = {"scripts": ["background.js"]}
             manifest["browser_specific_settings"] = {"gecko": {"id": "t256@256t.org", "strict_min_version": "128.0", "data_collection_permissions": {"required": ["none"]}}}
             if firefox_protocol_handler:
                 # Opt-in only so the extension does not compete with website or OS registrations by default.
-                shutil.copytree(firefox_extras, target, dirs_exist_ok=True)
+                handler = EXTENSIONS / "firefox"
+                shutil.copy2(handler / "handler.html", target / "handler.html")
+                (target / "handler.js").write_text(bundle(handler / "handler.mjs"), encoding="utf-8")
                 manifest["protocol_handlers"] = [{
                     "protocol": SPEC["uri"]["browser_scheme"],
                     "name": "t256 extension viewer",

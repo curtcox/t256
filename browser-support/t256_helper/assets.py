@@ -45,7 +45,7 @@ class Asset:
 
 
 # Used by the helper's own pages and by the resolver page, so served in both places.
-SHARED = ("loader.mjs", "i18n.mjs", "spec.mjs", "problem-reports.mjs", "problem-reports-config.mjs", "vendor/subetha/reports.js",
+SHARED = ("loader.mjs", "addresses.mjs", "i18n.mjs", "spec.mjs", "problem-reports.mjs", "problem-reports-config.mjs", "vendor/subetha/reports.js",
           *("locales/" + language + ".json" for language in LANGUAGES))
 RESOLVER = ("resolver.mjs", "web-client.mjs", "protocol-handler.mjs", "connection-preference.mjs", "pwa.mjs", "icon-192.png", "icon-512.png")
 

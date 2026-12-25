@@ -1,13 +1,11 @@
+import { isTrustedPage } from './addresses.mjs';
 import { browserScheme } from './protocol-handler.mjs';
 
 /** Validate a PWA manifest's scope and protocol_handlers against the hosting page URL. */
 export function validatePwaManifest(manifest, pageUrl) {
   if (!manifest || typeof manifest !== 'object') throw new TypeError('Manifest must be a JSON object');
   const base = new URL(pageUrl);
-  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);
-  if (base.username || base.password || !(base.protocol === 'https:' || (base.protocol === 'http:' && loopback))) {
-    throw new TypeError('PWA protocol handlers require HTTPS or a secure loopback origin');
-  }
+  if (!isTrustedPage(base)) throw new TypeError('PWA protocol handlers require HTTPS or a secure loopback origin');
   const scope = new URL(manifest.scope, base);
   const start = new URL(manifest.start_url, base);
   for (const url of [scope, start]) {

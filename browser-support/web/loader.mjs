@@ -1,14 +1,22 @@
 import { parseUri, readVerified } from '../../implementations/ecmascript/uri.mjs';
+import { connectionBase } from './addresses.mjs';
 import { spec } from './spec.mjs';
+
+/** The module map declared by an inert application/t256-importmap element. */
+export function declaredImports(element) {
+  let parsed;
+  try { parsed = JSON.parse(element.textContent ?? ''); }
+  catch { throw new SyntaxError('Invalid application/t256-importmap JSON'); }
+  if (!parsed?.imports || typeof parsed.imports !== 'object' || Array.isArray(parsed.imports)) {
+    throw new TypeError('application/t256-importmap must contain an imports object');
+  }
+  return parsed.imports;
+}
 
 /** A page opts in to provider access using the connection URL copied from the helper. */
 export class T256Client {
   constructor(base, { timeout = spec.limits.page_timeout_seconds * 1000, maxBytes = spec.limits.content_bytes } = {}) {
-    const url = new URL(base);
-    if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || url.username || url.password || !/^\/s\/[A-Za-z0-9_-]+$/.test(url.pathname) || url.search || url.hash) {
-      throw new TypeError('Use the loopback connection URL supplied by the desktop helper');
-    }
-    this.base = url.href.replace(/\/$/, '');
+    this.base = connectionBase(base);
     this.timeout = timeout;
     this.maxBytes = maxBytes;
     this.objectUrls = new Set();
@@ -195,13 +203,7 @@ export class T256Client {
     for (const mapEl of [...(root.matches?.('script[type="application/t256-importmap"]') ? [root] : []), ...root.querySelectorAll('script[type="application/t256-importmap"]')]) {
       const raw = mapEl.textContent ?? '';
       if (this.hydrated.get(mapEl) === raw) continue;
-      let parsed;
-      try { parsed = JSON.parse(raw); }
-      catch { throw new SyntaxError('Invalid application/t256-importmap JSON'); }
-      if (!parsed || typeof parsed !== 'object' || !parsed.imports || typeof parsed.imports !== 'object' || Array.isArray(parsed.imports)) {
-        throw new TypeError('application/t256-importmap must contain an imports object');
-      }
-      await this.imports(parsed.imports, { nonce: nonce || mapEl.nonce || undefined, signal });
+      await this.imports(declaredImports(mapEl), { nonce: nonce || mapEl.nonce || undefined, signal });
       this.hydrated.set(mapEl, raw);
     }
     for (const placeholder of select('script[type="application/t256"][data-t256-src]')) {
