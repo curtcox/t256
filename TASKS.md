@@ -140,7 +140,7 @@ One task per declared deviation or pending audit item in AGENTS.md ("Ecosystem p
 
 From the 2026-12-20 architecture review: shared constants and rules are restated in several files and languages, and dispatch is written as long conditional chains. Each fact should live in one declarative place, and copies that must exist in two languages should be checked against each other.
 
-- [ ] Add cross-language parity tests for URI grammar, MIME table, language negotiation and defaults ^sst-parity-tests who:claude needs:python,js,tests #architecture
+- [/] Add cross-language parity tests for URI grammar, MIME table, language negotiation and defaults ^sst-parity-tests who:claude needs:python,js,tests #architecture
   uri.py vs uri.mjs regex and MIME tables, i18n.py vs i18n.mjs negotiate(), and 64 MiB/20 s/port 25600/https://256t.us defaults are restated with no check that they agree; only loader.js drift is checked in CI.
 - [ ] Move protocol constants and defaults into one declarative spec file read by Python and inlined by the JS build ^sst-spec-file after:sst-parity-tests who:claude needs:python,js,tests #architecture
   Covers URI grammar, MIME table, languages and aliases, size/time limits, port, default provider and web+tcontent alias (also repeated in build_extensions.py and pwa.mjs). Parity tests then compare against the spec.
