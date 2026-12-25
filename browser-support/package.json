@@ -8,6 +8,7 @@
     "build:extensions": "python3 build_extensions.py"
   },
   "devDependencies": {
+    "dependency-cruiser": "18.9.1",
     "eslint": "10.17.0",
     "jscpd": "5.4.4",
     "playwright": "1.64.0"

@@ -759,7 +759,12 @@ improvement fails too, until `check_structure.py --update` lowers the baseline t
 
 Complexity is the sum for all functions of one name in a file, so another unnamed one counts too.
 
-Import checks see only imports: they would not have found the old extension scripts' shared globals.
+The helper's layers are in [.importlinter](.importlinter); a new module must be given a place there.
+The contracts for `web/`, `extensions/` and `implementations/` are in
+[.dependency-cruiser.cjs](.dependency-cruiser.cjs). Import checks see only imports, and would not
+have found the old extension scripts' shared globals, so `t256` globals are counted as well. The
+baseline allows five: the page interface, its watchers, the demo, and two in the parser files
+shared with 256t.org.
 
 ## Validation
 

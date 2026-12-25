@@ -27,5 +27,5 @@ const literals = {
 
 export default [
   { ignores: ['**/tests/**', '**/dist/**', '**/vendor/**', '**/web/loader.js', '**/web/spec.mjs'] },
-  { files: ['**/*.js', '**/*.mjs'], linterOptions: { reportUnusedDisableDirectives: 'off' }, plugins: { t256: { rules: { literals } } } },
+  { files: ['**/*.js', '**/*.mjs', '**/*.cjs'], linterOptions: { reportUnusedDisableDirectives: 'off' }, plugins: { t256: { rules: { literals } } } },
 ];

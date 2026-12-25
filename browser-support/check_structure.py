@@ -10,6 +10,7 @@ import argparse
 import ast
 import json
 import math
+import os
 from pathlib import Path
 import shutil
 import re
@@ -152,7 +153,38 @@ def function_name(message):
     return (quoted.group(1) or quoted.group(2)) if quoted else "unnamed functions"
 
 
-CHECKS = {"clones": clones, "literals": literals, "complexity": complexity}
+# Scripts that find each other through these cannot be checked by their imports.
+SHARED_GLOBALS = {"selector": "MemberExpression[object.name=/^(globalThis|window|self)$/][property.name=/^t256/i]", "message": "shared global"}
+
+
+def boundaries():
+    """Imports that the contracts in .importlinter and .dependency-cruiser.cjs forbid, and shared globals."""
+    layers = subprocess.run([sys.executable, "-c", "from importlinter.cli import lint_imports_command; lint_imports_command()", "--no-cache"],
+                            cwd=BROWSER, env={**os.environ, "PYTHONPATH": str(BROWSER), "COLUMNS": "300"}, capture_output=True, encoding="utf-8")
+    if layers.returncode not in (0, 1) or "Contracts: " not in layers.stdout:
+        raise SystemExit("import-linter failed (pip install -r browser-support/requirements-checks.txt):\n" + layers.stdout + layers.stderr)
+    problems = [] if layers.returncode == 0 else re.findall(r"(?m)^- (t256_helper\S*(?: -> t256_helper\S*)?)", layers.stdout) or [layers.stdout.strip()]
+    for path in python_files():
+        if path.parent.name == "t256_helper":
+            problems += [f"{path.relative_to(ROOT).as_posix()}: {name} is not in the standard library" for name in outside_imports(path.read_text(encoding="utf-8"))]
+    report = json.loads(tool("depcruise", "--config", BROWSER / ".dependency-cruiser.cjs", "--output-type", "json",
+                             "browser-support/web", "browser-support/extensions", "implementations/ecmascript"))["summary"]
+    if report["totalCruised"] < 25:
+        raise SystemExit("dependency-cruiser read too few files: " + str(report["totalCruised"]))
+    problems += [f"{item['rule']['name']}: {item['from']} -> {item['to']}" for item in report["violations"]]
+    problems += [f"{file}: {message}" for file, message in eslint("no-restricted-syntax", SHARED_GLOBALS)]
+    return total((problem, 1) for problem in problems)
+
+
+def outside_imports(source):
+    """Packages that Python code imports by absolute name and that do not come with Python."""
+    nodes = list(ast.walk(ast.parse(source)))
+    names = {alias.name for node in nodes if isinstance(node, ast.Import) for alias in node.names}
+    names |= {node.module for node in nodes if isinstance(node, ast.ImportFrom) and node.level == 0}
+    return sorted(name for name in names if name.split(".")[0] not in sys.stdlib_module_names)
+
+
+CHECKS = {"clones": clones, "literals": literals, "complexity": complexity, "boundaries": boundaries}
 
 
 def compare(found, allowed):

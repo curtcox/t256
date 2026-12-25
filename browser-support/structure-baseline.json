@@ -20,5 +20,12 @@
     "browser-support/web/resolver.mjs: unnamed functions": 17,
     "browser-support/web/web-client.mjs: read": 16,
     "implementations/ecmascript/uri.mjs: readVerified": 11
+  },
+  "boundaries": {
+    "browser-support/extensions/shared/changes.mjs: shared global": 1,
+    "browser-support/extensions/shared/tabs.mjs: shared global": 1,
+    "browser-support/web/demo.js: shared global": 1,
+    "implementations/ecmascript/cid.js: shared global": 1,
+    "implementations/ecmascript/uri.mjs: shared global": 1
   }
 }

@@ -1,0 +1,21 @@
+[importlinter]
+root_package = t256_helper
+
+# Each module may import only from layers below its own. exhaustive: a new module must be given a layer.
+[importlinter:contract:layers]
+name = Helper layers
+type = layers
+containers = t256_helper
+exhaustive = true
+layers =
+    __main__
+    server
+    api
+    install
+    desktop
+    resolver
+    config | failures
+    providers
+    transform | assets
+    uri | i18n
+    spec

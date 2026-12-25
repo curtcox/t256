@@ -68,5 +68,11 @@ class ComplexityTests(unittest.TestCase):
         self.assertEqual(check_structure.total([("a", 11), ("b", 2), ("a", 12)]), {"a": 23, "b": 2})
 
 
+class ImportTests(unittest.TestCase):
+    def test_only_packages_from_elsewhere_are_reported(self):
+        source = "import os.path, requests\nfrom urllib.request import urlopen\nfrom yaml.nodes import Node\nfrom . import uri\nfrom .spec import SPEC\n"
+        self.assertEqual(check_structure.outside_imports(source), ["requests", "yaml.nodes"])
+
+
 if __name__ == "__main__":
     unittest.main()
