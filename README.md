@@ -17,7 +17,7 @@ live in [curtcox/256t.org](https://github.com/curtcox/256t.org); the live public
 - [`resolve.html`](resolve.html) and [`resolve.webmanifest`](resolve.webmanifest) — Public/local HTTPS resolver and `web+tcontent:` protocol handler entry point (deployed to `https://256t.org/resolve.html`).
 - [`implementations/ecmascript/`](implementations/ecmascript/) — Vendored `cid.js` and `uri.mjs` RFC parser/verifier (from [curtcox/256t.org](https://github.com/curtcox/256t.org/tree/main/implementations/ecmascript)) used by the web loader, resolver and extensions.
 - [`cids/`](cids/) — Representative content-addressed test fixtures (from [curtcox/256t.org](https://github.com/curtcox/256t.org/tree/main/cids)) verified by the Python and Node test suites.
-- [`TASKS.md`](TASKS.md) — Live implementation plan and release-gate tracker in [Tasklines](https://github.com/curtcox/todo/blob/v0.1.0/docs/formats/tasklines.md) format.
+- [`TASKS.md`](TASKS.md) — Live implementation plan and release-gate tracker in [Tasklines](https://github.com/curtcox/todo/blob/v0.2.0/docs/formats/tasklines.md) format.
 - [`AGENTS.md`](AGENTS.md) — Agent workflow, Tasklines tracking protocol and 256t ecosystem principles.
 
 ## Quick start
@@ -39,7 +39,7 @@ npm --prefix browser-support test
 python3 browser-support/build_loader.py
 python3 browser-support/build_extensions.py
 python3 browser-support/build_distribution.py
-npx --yes github:curtcox/todo#v0.1.0 check --strict TASKS.md
+npx --yes github:curtcox/todo#v0.2.0 check --strict TASKS.md
 ```
 
 For Playwright browser engine tests (Node 22+):

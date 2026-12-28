@@ -19,7 +19,7 @@ Architecture, protocol constraints, browser coverage targets and acceptance crit
 | `python3 browser-support/build_packages.py` | Build per-platform standalone helper bundles under `browser-support/dist/packages/` |
 | `python3 browser-support/check_structure.py` | Compare copied code, spec literals, complexity and imports with their baseline (after `npm --prefix browser-support ci` and `pip install -r browser-support/requirements-checks.txt`) |
 | `npm --prefix browser-support run test:browsers` | Playwright engine tests (after `npm --prefix browser-support ci` and Playwright browser install) |
-| `npx --yes github:curtcox/todo#v0.1.0 check --strict TASKS.md` | Validate `TASKS.md` (run by CI and Claude Code hooks) |
+| `npx --yes github:curtcox/todo#v0.2.0 check --strict TASKS.md` | Validate `TASKS.md` (run by CI and Claude Code hooks) |
 
 Pushing to `main` runs the CI workflows in `.github/workflows/tasks.yml` and `.github/workflows/browser-support.yml`.
 This repository uses SHA-256 git objects (`git rev-parse --show-object-format` is `sha256`), so workflows check out
@@ -46,11 +46,11 @@ with plain `git` instead of `actions/checkout`.
 ## Work tracking
 
 Work is tracked in [TASKS.md](TASKS.md), a
-[Tasklines](https://github.com/curtcox/todo/blob/v0.1.0/docs/formats/tasklines.md) list:
+[Tasklines](https://github.com/curtcox/todo/blob/v0.2.0/docs/formats/tasklines.md) list:
 the only record of what is done, in progress and left.
 [browser-support/README.md](browser-support/README.md) holds the design and acceptance criteria;
 live task status lives only in `TASKS.md`.
-Run the command line as `npx --yes github:curtcox/todo#v0.1.0` (below as `tl`).
+Run the command line as `npx --yes github:curtcox/todo#v0.2.0` (below as `tl`).
 Use it instead of editing the list by hand when it can make the change: its edits are read back and refused if anything else would change.
 
 1. At the start, `tl next --who claude` lists what you can do (a hook prints it).
@@ -66,7 +66,7 @@ Use it instead of editing the list by hand when it can make the change: its edit
    `needs:` if it waits on something. Don't start it unless asked.
 
 - When the owner answers a decision task in a session, tick it and quote the answer. "Not now"
-  is an answer too: give the task a `start:` date, or `after:` what it waits for.
+  is an answer too: `tl defer REF --until DATE`, or `--after NAME` for what it waits for.
 - `[/]` means someone is working on it now. When work stops, release it and say what is left.
 - Put notes in single quotes, or the shell replaces `$` and backquotes.
 - Never tick a task assigned to someone else, or tagged `#external`; add a note
