@@ -77,8 +77,9 @@ Migrated from [curtcox/256t.org](https://github.com/curtcox/256t.org) on 2026-12
   Test under default browser settings rather than inheriting Chrome's support claim.
 - [ ] Validate Firefox extension manifest `protocol_handlers` dispatch in installed Firefox ^web-validate-firefox-manifest after:web-firefox-manifest who:curt needs:manual-test #web-handler #firefox
   Verify clicked alias arrives as canonical t256: and does not conflict with website registration.
-- [ ] Investigate browser-specific exceptions or flags for exact `web+t256:` in isolated profiles ^web-investigate-t256 after:web-negative-t256 who:curt needs:decide,manual-test #web-handler
+- [-] Investigate browser-specific exceptions or flags for exact `web+t256:` in isolated profiles ^web-investigate-t256 after:web-negative-t256 who:curt needs:decide,manual-test #web-handler
   Document findings only; never silently enable browser flags. Upstream WHATWG/engine allowlist changes are long-term only.
+  Curt chose “Close the exact-scheme investigation and keep the supported paths.” Keep the negative engine checks and test the web alias, HTTPS resolver, and native scheme.
 
 ## 3. OS registration, native helper and distribution
 

@@ -268,11 +268,9 @@ Tracked in [TASKS.md](../TASKS.md) under **2. Web handler and compatibility alia
   `^web-validate-pwa`). Test OS integration separately from website registration;
   keep the basic resolver usable without PWA installation. Probe Edge, Brave and
   Opera rather than inheriting Chrome's support claim.
-- Negative engine checks for exact `web+t256:` registration (`^web-negative-t256`)
-  and isolated-profile investigation of any documented browser-specific
-  exception or required flag (`^web-investigate-t256`). Explore an upstream
-  scheme-rule or allowlist change only as a long-term route; never silently
-  enable browser flags.
+- Keep the negative engine checks for exact `web+t256:` registration
+  (`^web-negative-t256`). Browser acceptance covers `web+tcontent:`, the HTTPS
+  resolver, and native `t256:` handling.
 - Canonical/alias/HTTPS examples and the conversion convention (`^web-alias-docs`).
   Provide removal controls where available and settings guidance otherwise;
   retain extension/OS/manual alternatives for unsupported browsers.

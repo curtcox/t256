@@ -73,7 +73,7 @@ For each installed browser (fresh profile, default settings):
 
 ---
 
-## 2. Web protocol handler & PWA (`^web-validate-website`, `^web-validate-pwa`, `^web-validate-firefox-manifest`, `^web-investigate-t256`)
+## 2. Web protocol handler & PWA (`^web-validate-website`, `^web-validate-pwa`, `^web-validate-firefox-manifest`)
 
 1. **Website registration (`^web-validate-website`, Firefox / Chrome / Edge)**:
    - Serve `resolve.html` over HTTPS (or secure loopback).
@@ -99,10 +99,6 @@ For each installed browser (fresh profile, default settings):
    - Click a `web+tcontent:` link; confirm `handler.html` opens with canonical
      `t256:` URI, waits for explicit **Open using helper** or **Open in browser
      viewer**, and rejects `web+t256:` / invalid CIDs.
-4. **Exact `web+t256:` investigation (`^web-investigate-t256`)**:
-   - In isolated browser profiles, record exact rejection behavior (`SecurityError`
-     or API absent) and whether any documented browser flag/policy exists. Never
-     silently enable flags.
 
 ---
 
