@@ -42,12 +42,17 @@ Migrated from [curtcox/256t.org](https://github.com/curtcox/256t.org) on 2026-12
 - [x] Design and implement Safari containing-app messaging alongside manual connection URL ^ext-safari-app after:ext-build needs:docs,shell #extension #safari who:claude done:2026-12-16
   Retain the manual connection URL option; do not assume Python native-host registration or an omnibox API on Safari.
   Added SafariWebExtensionHandler.swift (verified with swiftc -parse), extensions/safari/README.md, build_safari_app.sh, and opt-in --safari-native-app flag in build_extensions.py while retaining manual connection URL fallback and keeping omnibox omitted; 27/27 Node tests pass.
-- [ ] Validate Firefox extension installation, Mozilla signing and installed keyword behavior ^ext-validate-firefox after:ext-build,ext-keyword who:curt needs:manual-test,release #extension #firefox
+- [ ] Validate Firefox extension installation, Mozilla signing and installed keyword behavior ^ext-validate-firefox after:ext-build,ext-keyword who:claude #extension #firefox
   Verify signed package, native messaging, omnibox keyword, private windows and revoked grants in installed Firefox.
-- [ ] Validate Chromium extension compatibility on installed Chrome, Edge, Brave and Opera ^ext-validate-chromium after:ext-build,ext-keyword who:curt needs:manual-test #extension
+  Owner 2026-12-31 (asked in session): release t256 for Chrome and Firefox on macOS only; list every other browser and system as untested. On macOS, in a fresh profile: include install, uninstall, opening links, and the manifest protocol_handlers check from ^web-validate-firefox-manifest.
+  Owner 2026-12-31 (asked in session): agents may run this as a guided session with the owner present. Limits: the owner starts the session, signs in, approves, accepts any terms and makes any key personally; agents never type passwords or add money; it shares the $25 total agreed for live checks. Where an agent can't click (Firefox, Safari), read the steps out and record the results. The release sign-off, ^gate-chrome-edge, stays the owner's.
+- [ ] Validate Chromium extension compatibility on installed Chrome ^ext-validate-chromium after:ext-build,ext-keyword who:claude #extension
   Verify permissions, unpacked/store installation, native-host discovery, keyword input and private windows in each branded browser.
-- [ ] Build, sign and validate Safari Web Extension in installed Safari on macOS ^ext-validate-safari after:ext-safari-app,os-macos-app who:curt needs:manual-test,release #extension #safari
+  Owner 2026-12-31 (asked in session): release t256 for Chrome and Firefox on macOS only; list every other browser and system as untested. Chrome only, on macOS, in a fresh profile: include install, uninstall and opening clicked, typed and pasted links.
+  Owner 2026-12-31 (asked in session): agents may run this as a guided session with the owner present. Limits: the owner starts the session, signs in, approves, accepts any terms and makes any key personally; agents never type passwords or add money; it shares the $25 total agreed for live checks. Where an agent can't click (Firefox, Safari), read the steps out and record the results.
+- [-] Build, sign and validate Safari Web Extension in installed Safari on macOS ^ext-validate-safari after:ext-safari-app,os-macos-app who:curt needs:manual-test,release #extension #safari
   Convert browser-support/dist/extensions/safari with xcrun safari-web-extension-converter, build/sign in Xcode and verify in Safari.
+  Owner 2026-12-31 (asked in session): release t256 for Chrome and Firefox on macOS only; list every other browser and system as untested. Out of scope for this release.
 
 ## 2. Web handler and compatibility alias
 
@@ -71,12 +76,16 @@ Migrated from [curtcox/256t.org](https://github.com/curtcox/256t.org) on 2026-12
 - [x] Add optional installable Chromium PWA with scoped `protocol_handlers` and install/removal docs ^web-chromium-pwa after:web-register-ui needs:html,js,docs,tests #web-handler #pwa who:claude done:2026-12-16
   Keep resolve.html usable without PWA installation and test OS integration separately from website registration.
   Added resolve.webmanifest with relative same-origin scoped web+tcontent: protocol_handlers, 192/512px PNG icons, browser-support/web/pwa.mjs validation and optional install UI in resolve.html, server/distribution wiring, and install/removal docs; 21/21 Node and 52/52 Python tests pass.
-- [ ] Validate real website protocol-handler consent and dispatch in installed Firefox, Chrome and Edge ^web-validate-website after:web-register-ui who:curt needs:manual-test #web-handler
+- [ ] Validate real website protocol-handler consent and dispatch in installed Firefox and Chrome ^web-validate-website after:web-register-ui who:claude #web-handler
   Exercise accepted and denied prompts, private windows and browser-settings removal; record address-bar results separately from clicked links.
-- [ ] Probe website and PWA protocol-handler support on installed Edge, Brave and Opera ^web-validate-pwa after:web-chromium-pwa who:curt needs:manual-test #web-handler #pwa
+  Owner 2026-12-31 (asked in session): release t256 for Chrome and Firefox on macOS only; list every other browser and system as untested. Firefox and Chrome only; Edge is untested.
+  Owner 2026-12-31 (asked in session): agents may run this as a guided session with the owner present. Limits: the owner starts the session, signs in, approves, accepts any terms and makes any key personally; agents never type passwords or add money; it shares the $25 total agreed for live checks. Where an agent can't click (Firefox, Safari), read the steps out and record the results.
+- [-] Probe website and PWA protocol-handler support on installed Edge, Brave and Opera ^web-validate-pwa after:web-chromium-pwa who:curt needs:manual-test #web-handler #pwa
   Test under default browser settings rather than inheriting Chrome's support claim.
-- [ ] Validate Firefox extension manifest `protocol_handlers` dispatch in installed Firefox ^web-validate-firefox-manifest after:web-firefox-manifest who:curt needs:manual-test #web-handler #firefox
+  Owner 2026-12-31 (asked in session): release t256 for Chrome and Firefox on macOS only; list every other browser and system as untested. Out of scope for this release.
+- [-] Validate Firefox extension manifest `protocol_handlers` dispatch in installed Firefox ^web-validate-firefox-manifest after:web-firefox-manifest who:curt needs:manual-test #web-handler #firefox
   Verify clicked alias arrives as canonical t256: and does not conflict with website registration.
+  Owner 2026-12-31 (asked in session): release t256 for Chrome and Firefox on macOS only; list every other browser and system as untested. Now part of ^ext-validate-firefox.
 - [-] Investigate browser-specific exceptions or flags for exact `web+t256:` in isolated profiles ^web-investigate-t256 after:web-negative-t256 who:curt needs:decide,manual-test #web-handler
   Document findings only; never silently enable browser flags. Upstream WHATWG/engine allowlist changes are long-term only.
   Curt chose “Close the exact-scheme investigation and keep the supported paths.” Keep the negative engine checks and test the web alias, HTTPS resolver, and native scheme.
@@ -95,17 +104,22 @@ Migrated from [curtcox/256t.org](https://github.com/curtcox/256t.org) on 2026-12
 - [x] Package standalone desktop helper runtime with install, update and removal UI for macOS, Windows and Linux ^os-standalone-packages after:os-launch-feedback needs:python,shell,tests,docs #os-helper #packaging who:claude done:2026-12-16
   Keep the existing Python source package (t256-desktop.zip) usable; test spaces/non-ASCII paths, moved installs, existing handler ownership and uninstall after default-handler changes.
   Added build_packages.py (macOS/Linux/Windows bundles with optional embedded Python runtime), moved-install detection and ownership-safe install/update/uninstall in install.py, admin-only /api/registration endpoints and settings Desktop registration UI with i18n, CI packaging step, and Unicode/moved/ownership/default-change tests; 54/54 Python and 27/27 Node tests pass.
-- [ ] Acquire macOS and Windows code-signing and notarization identities ^os-signing-identities who:curt needs:secrets,ops #os-helper #external
+- [-] Acquire macOS and Windows code-signing and notarization identities ^os-signing-identities who:curt needs:secrets,ops #os-helper #external
   Required for distributable signed/notarized macOS app and signed Windows installer.
-- [ ] Build signed and notarized macOS app bundle with LaunchServices validation and Safari containing-app path ^os-macos-app after:os-standalone-packages,os-signing-identities,ext-safari-app needs:python,shell,docs #os-helper #macos
+  Owner 2026-12-31 (asked in session): release t256 for Chrome and Firefox on macOS only; list every other browser and system as untested. Out of scope for this release.
+- [-] Build signed and notarized macOS app bundle with LaunchServices validation and Safari containing-app path ^os-macos-app after:os-standalone-packages,os-signing-identities,ext-safari-app needs:python,shell,docs #os-helper #macos
   Replaces the locally ad-hoc signed AppleScript development wrapper for end-user distribution.
-- [ ] Build signed per-user Windows installer with safe argument forwarding and native-host discovery ^os-windows-installer after:os-standalone-packages,os-signing-identities needs:python,shell,docs #os-helper #windows
+  Owner 2026-12-31 (asked in session): release t256 for Chrome and Firefox on macOS only; list every other browser and system as untested. Out of scope for this release.
+- [-] Build signed per-user Windows installer with safe argument forwarding and native-host discovery ^os-windows-installer after:os-standalone-packages,os-signing-identities needs:python,shell,docs #os-helper #windows
   Avoid administrator requirements and avoid replacing another handler without a deliberate user choice.
-- [ ] Validate Linux desktop entry, `xdg-mime`, portals and Flatpak/Snap sandbox behavior ^os-linux-desktop after:os-standalone-packages who:curt needs:manual-test #os-helper #linux
+  Owner 2026-12-31 (asked in session): release t256 for Chrome and Firefox on macOS only; list every other browser and system as untested. Out of scope for this release.
+- [-] Validate Linux desktop entry, `xdg-mime`, portals and Flatpak/Snap sandbox behavior ^os-linux-desktop after:os-standalone-packages who:curt needs:manual-test #os-helper #linux
   Test GNOME and KDE and document dependency and sandbox access limits for mounted shares, launchers and native hosts.
-- [ ] Perform fresh-profile OS dispatch and install/uninstall checks on macOS, Windows and Linux ^os-fresh-profile-checks after:os-launch-feedback who:curt needs:manual-test #os-helper
+  Owner 2026-12-31 (asked in session): release t256 for Chrome and Firefox on macOS only; list every other browser and system as untested. Out of scope for this release.
+- [-] Perform fresh-profile OS dispatch and install/uninstall checks on macOS, Windows and Linux ^os-fresh-profile-checks after:os-launch-feedback who:curt needs:manual-test #os-helper
   Exercise clicked, typed and pasted URIs, prompt accept/deny, browser closed, helper stopped, repeated launches, private windows, provider grants/revocation, disconnected shares and GitHub login/SSO.
   Record browser build, OS version and default settings; classify address-bar search fallback as a limitation.
+  Owner 2026-12-31 (asked in session): release t256 for Chrome and Firefox on macOS only; list every other browser and system as untested. The macOS checks are now part of ^ext-validate-chromium and ^ext-validate-firefox; Windows and Linux are out of scope.
 - [x] Build native Swift macOS app bundle, DMG and codesign/notarytool script ahead of signing ^os-macos-app-build after:os-standalone-packages,ext-safari-app needs:python,shell,tests,docs #os-helper #macos who:claude done:2026-12-16
   Added native Swift/AppKit T256HelperApp.swift, Info.plist.in, entitlements.plist, build_macos_app.sh (ad-hoc and Developer ID codesign/DMG/notarytool), and macOS unit test test_native_macos_swift_app_builds_signs_and_passes_smoke_test (13/13 DesktopTests pass).
 - [x] Build per-user Inno Setup Windows installer script, builder and signing hook ahead of signing ^os-windows-installer-build after:os-standalone-packages needs:python,shell,tests,docs #os-helper #windows who:claude done:2026-12-16
@@ -117,10 +131,16 @@ Migrated from [curtcox/256t.org](https://github.com/curtcox/256t.org) on 2026-12
 
 Every target needs a recorded pass or a documented limitation in browser-support/README.md before being advertised as release-ready.
 
-- [ ] Record release-gate evidence for Chrome and Edge on macOS, Windows and Linux ^gate-chrome-edge after:ext-validate-chromium,web-validate-website,os-fresh-profile-checks,os-macos-app,os-windows-installer,os-linux-desktop who:curt needs:manual-test,release #release
-- [ ] Record release-gate evidence for Firefox on macOS, Windows and Linux ^gate-firefox after:ext-validate-firefox,web-validate-website,web-validate-firefox-manifest,os-fresh-profile-checks,os-macos-app,os-windows-installer,os-linux-desktop who:curt needs:manual-test,release #release
-- [ ] Record release-gate evidence for Brave and Opera on macOS, Windows and Linux ^gate-brave-opera after:ext-validate-chromium,web-validate-pwa,os-fresh-profile-checks,os-macos-app,os-windows-installer,os-linux-desktop who:curt needs:manual-test,release #release
-- [ ] Record release-gate evidence for Safari on macOS ^gate-safari after:ext-validate-safari,os-fresh-profile-checks,os-macos-app who:curt needs:manual-test,release #release
+- [ ] Record release-gate evidence for Chrome and Firefox on macOS ^gate-chrome-edge after:ext-validate-chromium,ext-validate-firefox,web-validate-website who:curt needs:manual-test,release #release
+  Owner 2026-12-31 (asked in session): release t256 for Chrome and Firefox on macOS only; list every other browser and system as untested. This is the one release sign-off, for Chrome and Firefox on macOS.
+  - [ ] List Chrome and Firefox on macOS as the supported targets, and every other browser and system as untested ^untested-targets needs:docs who:claude
+    Owner 2026-12-31 (asked in session): decided. Update README.md, browser-support/README.md and the ledger in browser-support/VALIDATION.md.
+- [-] Record release-gate evidence for Firefox on macOS, Windows and Linux ^gate-firefox after:ext-validate-firefox,web-validate-website,web-validate-firefox-manifest,os-fresh-profile-checks,os-macos-app,os-windows-installer,os-linux-desktop who:curt needs:manual-test,release #release
+  Owner 2026-12-31 (asked in session): release t256 for Chrome and Firefox on macOS only; list every other browser and system as untested. One sign-off for both browsers: ^gate-chrome-edge.
+- [-] Record release-gate evidence for Brave and Opera on macOS, Windows and Linux ^gate-brave-opera after:ext-validate-chromium,web-validate-pwa,os-fresh-profile-checks,os-macos-app,os-windows-installer,os-linux-desktop who:curt needs:manual-test,release #release
+  Owner 2026-12-31 (asked in session): release t256 for Chrome and Firefox on macOS only; list every other browser and system as untested. Out of scope for this release.
+- [-] Record release-gate evidence for Safari on macOS ^gate-safari after:ext-validate-safari,os-fresh-profile-checks,os-macos-app who:curt needs:manual-test,release #release
+  Owner 2026-12-31 (asked in session): release t256 for Chrome and Firefox on macOS only; list every other browser and system as untested. Out of scope for this release.
 - [x] Add structured manual validation runbook and evidence ledger for browser and OS release gates ^docs-validation-runbook needs:docs #release who:claude done:2026-12-16
   Added structured manual validation runbook and release-gate evidence ledger in browser-support/VALIDATION.md and linked it from README.md and browser-support/README.md.
 
