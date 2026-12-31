@@ -13,6 +13,7 @@ from t256_helper.spec import SPEC
 
 WEB = Path(__file__).resolve().parents[1] / "web"
 EXTENSION = Path(__file__).resolve().parents[1] / "extensions" / "shared"
+FIREFOX = EXTENSION.parent / "firefox"
 
 
 class NegotiationTests(unittest.TestCase):
@@ -93,13 +94,13 @@ class ExtensionLocaleTests(unittest.TestCase):
 
     def test_messages_are_used_with_their_english_text(self):
         used = {}
-        for script in EXTENSION.glob("*.mjs"):
+        for script in [*EXTENSION.glob("*.mjs"), *FIREFOX.glob("*.mjs")]:
             source = script.read_text(encoding="utf-8")
             calls = re.findall(r"\bmsg\('(\w+)', (?:'([^']*)'|`([^`]*)`)", source)
             self.assertEqual(len(calls), len(re.findall(r"\bmsg\('", source)), script.name)
             for key, text, template in calls:
                 used[key] = text or re.sub(r"\$\{[^}]*\}", "$COUNT$", template)
-        page = (EXTENSION / "popup.html").read_text(encoding="utf-8")
+        page = "".join(path.read_text(encoding="utf-8") for path in (EXTENSION / "popup.html", FIREFOX / "handler.html"))
         used.update(re.findall(r'data-i18n="(\w+)"[^>]*>([^<]*)<', page))
         used.update((key, text) for text, key in re.findall(r'placeholder="([^"]*)" data-i18n-placeholder="(\w+)"', page))
         self.assertEqual(used, {key: self.english.get(key) for key in used})

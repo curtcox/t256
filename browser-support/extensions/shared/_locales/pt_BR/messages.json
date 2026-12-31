@@ -158,5 +158,35 @@
   },
   "reportHint": {
     "message": "Você vê exatamente o que será enviado antes de enviar. Conteúdo, identificadores, nomes de provedores e endereços de páginas ficam de fora."
+  },
+  "handlerTitle": {
+    "message": "Link t256"
+  },
+  "handlerIntro": {
+    "message": "Um link compatível com navegadores chegou pelo manipulador de protocolo de extensões do Firefox. Escolha onde abrir o conteúdo verificado; nada é obtido automaticamente."
+  },
+  "canonicalUriLabel": {
+    "message": "URI t256 canônica"
+  },
+  "handlerHint": {
+    "message": "Esta página da extensão pode ler o identificador e os bytes embutidos no link. Ao abrir em um visualizador do navegador, a URI canônica é enviada no fragmento do endereço dele, sem as permissões do auxiliar."
+  },
+  "handlerWaiting": {
+    "message": "Aguardando um link…"
+  },
+  "handlerNoLink": {
+    "message": "Nenhum link fornecido."
+  },
+  "handlerReady": {
+    "message": "Pronto. Escolha como abrir esta URI verificada."
+  },
+  "handlerOpeningHelper": {
+    "message": "Abrindo com o auxiliar de desktop…"
+  },
+  "handlerOpenedHelper": {
+    "message": "Aberto no gateway do auxiliar de desktop."
+  },
+  "handlerOpenedViewer": {
+    "message": "Aberto no visualizador do navegador."
   }
 }

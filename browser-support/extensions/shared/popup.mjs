@@ -1,6 +1,6 @@
 import { connectionBase } from '../../web/addresses.mjs';
 import { parseUri } from '../../../implementations/ecmascript/uri.mjs';
-import { api, msg } from './api.mjs';
+import { api, helperTranslator, msg, translatePage } from './api.mjs';
 import { readSites, saveSite, sitePattern } from './sites.mjs';
 import { callPage, runInPage, tabOrigin } from './tabs.mjs';
 import { checkViewer, viewerUrl } from './viewer.mjs';
@@ -8,11 +8,8 @@ import { checkViewer, viewerUrl } from './viewer.mjs';
 const status = document.querySelector('#status');
 // Extension text comes from _locales; messages relayed from the helper and
 // page scripts are English and use the shared catalog in locales/.
-document.documentElement.lang = msg('languageTag', 'en');
-for (const element of document.querySelectorAll('[data-i18n]')) element.textContent = msg(element.dataset.i18n, element.textContent);
-for (const element of document.querySelectorAll('[data-i18n-placeholder]')) element.placeholder = msg(element.dataset.i18nPlaceholder, element.placeholder);
-const english = { message: value => value };
-const helperMessages = import('./i18n.mjs').then(module => module.translator(document.documentElement.lang)).catch(() => english);
+translatePage(document);
+const helperMessages = helperTranslator(document);
 // "Report a problem" needs no permission: SubEtha accepts requests from any origin. Off without a topic.
 const problems = import('./problem-reports.mjs').then(module => {
   const reports = module.createProblemReports({

@@ -128,10 +128,16 @@ test('optional Firefox manifest protocol_handlers stays separate from Chromium/S
       await assert.rejects(access(path.join(handlerOut, other, 'handler.html')));
     }
     // What handler.html shows for a fragment.
-    const show = async hash => {
+    const show = async (hash, locale = 'en') => {
       const elements = {};
-      const document = { querySelector: name => elements[name] ??= { value: '', addEventListener() {} } };
-      await run('firefox/handler.js', { document, location: { hash }, window: { addEventListener() {} } }, handlerOut);
+      const messages = JSON.parse(await readFile(path.join(handlerOut, `firefox/_locales/${locale}/messages.json`), 'utf8'));
+      const page = [{ dataset: { i18n: 'handlerIntro' }, textContent: 'English' }];
+      const document = { documentElement: {}, querySelector: name => elements[name] ??= { value: '', addEventListener() {} },
+        querySelectorAll: name => name === '[data-i18n]' ? page : [] };
+      await run('firefox/handler.js', { document, location: { hash }, window: { addEventListener() {} },
+        browser: { i18n: { getMessage: key => messages[key]?.message ?? '' } } }, handlerOut);
+      assert.equal(document.documentElement.lang, messages.languageTag.message);
+      assert.equal(page[0].textContent, messages.handlerIntro.message);
       return { uri: elements['#uri'].value, status: elements['#status'].textContent, disabled: elements['#open-helper'].disabled };
     };
     const cid = await computeCid('firefox handler payload'.repeat(10));
@@ -139,6 +145,8 @@ test('optional Firefox manifest protocol_handlers stays separate from Chromium/S
     const alias = `WEB+TCONTENT:${cid}.TAR.GZ`;
     assert.deepEqual(await show('#uri=' + encodeURIComponent(alias)), { uri: canonical, status: 'Ready. Choose how to open this verified URI.', disabled: false });
     assert.deepEqual(await show(''), { uri: '', status: 'No link provided.', disabled: true });
+    assert.equal((await show('', 'pt_BR')).status, 'Nenhum link fornecido.');
+    assert.equal((await show('', 'zh_CN')).status, '未提供链接。');
     for (const bad of [
       '#uri=' + encodeURIComponent(`web+t256:${cid}`),
       '#uri=' + encodeURIComponent(encodeURIComponent(alias)),

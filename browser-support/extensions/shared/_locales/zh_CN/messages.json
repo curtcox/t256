@@ -158,5 +158,35 @@
   },
   "reportHint": {
     "message": "发送之前，您会看到将要发送的全部内容。报告不包含内容、标识符、提供方名称和网页地址。"
+  },
+  "handlerTitle": {
+    "message": "t256 链接"
+  },
+  "handlerIntro": {
+    "message": "通过 Firefox 的扩展协议处理程序收到了一个与浏览器兼容的链接。请选择在哪里打开经过验证的内容；不会自动获取任何内容。"
+  },
+  "canonicalUriLabel": {
+    "message": "规范 t256 URI"
+  },
+  "handlerHint": {
+    "message": "此扩展页面可以读取链接中的标识符和内联字节。在浏览器查看器中打开时，规范 URI 会放在查看器地址的片段中发送，不包含助手的权限。"
+  },
+  "handlerWaiting": {
+    "message": "正在等待链接…"
+  },
+  "handlerNoLink": {
+    "message": "未提供链接。"
+  },
+  "handlerReady": {
+    "message": "就绪。请选择如何打开此已验证的 URI。"
+  },
+  "handlerOpeningHelper": {
+    "message": "正在使用桌面助手打开…"
+  },
+  "handlerOpenedHelper": {
+    "message": "已在桌面助手网关中打开。"
+  },
+  "handlerOpenedViewer": {
+    "message": "已在浏览器查看器中打开。"
   }
 }

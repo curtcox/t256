@@ -158,5 +158,35 @@
   },
   "reportHint": {
     "message": "You see exactly what will be sent before you send it. Content, identifiers, provider names and page addresses are left out."
+  },
+  "handlerTitle": {
+    "message": "t256 link"
+  },
+  "handlerIntro": {
+    "message": "A browser-compatible link arrived via Firefox’s extension protocol handler. Choose where to open verified content; nothing is fetched automatically."
+  },
+  "canonicalUriLabel": {
+    "message": "Canonical t256 URI"
+  },
+  "handlerHint": {
+    "message": "This extension page can read the identifier and any inline bytes in the link. Opening in a browser viewer sends the canonical URI in the viewer’s fragment without helper capabilities."
+  },
+  "handlerWaiting": {
+    "message": "Waiting for a link…"
+  },
+  "handlerNoLink": {
+    "message": "No link provided."
+  },
+  "handlerReady": {
+    "message": "Ready. Choose how to open this verified URI."
+  },
+  "handlerOpeningHelper": {
+    "message": "Opening with desktop helper…"
+  },
+  "handlerOpenedHelper": {
+    "message": "Opened in desktop helper gateway."
+  },
+  "handlerOpenedViewer": {
+    "message": "Opened in browser viewer."
   }
 }
